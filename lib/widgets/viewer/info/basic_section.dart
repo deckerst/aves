@@ -337,6 +337,8 @@ class _BasicInfoState extends State<_BasicInfo> {
                 l10n.viewerInfoLabelOwner: ?ownerPackage,
               },
               spanBuilders: {
+                l10n.viewerInfoLabelTitle: _pathHandler(),
+                l10n.viewerInfoLabelPath: _pathHandler(),
                 l10n.viewerInfoLabelOwner: _ownerHandler(ownerPackage),
               },
             );
@@ -350,6 +352,14 @@ class _BasicInfoState extends State<_BasicInfo> {
     return {
       context.l10n.viewerInfoLabelDuration: entry.durationText,
     };
+  }
+
+  InfoValueSpanBuilder _pathHandler() {
+    return (context, key, value) => AText.buildInvisibleCodeAwareTextSpans(
+      context: context,
+      text: value,
+      style: InfoRowGroup.valueStyle,
+    );
   }
 
   InfoValueSpanBuilder _ownerHandler(String? ownerPackage) {
