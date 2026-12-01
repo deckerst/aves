@@ -36,7 +36,7 @@ class AText {
               borderRadius: const BorderRadius.all(Radius.circular(4)),
             ),
             child: Text(
-              'U+${code.toRadixString(16)}',
+              'U+${code.toRadixString(16).toUpperCase()}',
               style: effectiveStyle.copyWith(color: AColors.warning),
             ),
           ),
