@@ -1,4 +1,5 @@
-import com.android.build.gradle.internal.api.ApkVariantOutputImpl
+import com.android.build.api.variant.FilterConfiguration.FilterType
+import com.android.build.api.variant.ResValue
 import java.util.Properties
 
 plugins {
@@ -158,34 +159,38 @@ android {
                 }
             }
         }
-
-        val abiCodes = mapOf(
-            "armeabi-v7a" to 1,
-            "arm64-v8a" to 2,
-            "x86" to 3,
-            "x86_64" to 4
-        )
-
-        applicationVariants.all {
-            println("Application variant applicationId=$applicationId name=$name")
-
-            resValue("string", "screen_saver_settings_activity", "${applicationId}/${packageName}.ScreenSaverSettingsActivity")
-            resValue("string", "search_provider", "${applicationId}.search_provider")
-
-            outputs.forEach { output ->
-                val abi = output.filters.find { it.filterType == "ABI" }?.identifier
-                val baseAbiVersionCode = abiCodes[abi]
-                if (baseAbiVersionCode != null) {
-                    val versionCodeOverride = versionCode * 100 + baseAbiVersionCode
-                    println("  output versionCodeOverride=$versionCodeOverride for versionCode=$versionCode abi=$abi")
-                    (output as ApkVariantOutputImpl).versionCodeOverride = versionCodeOverride
-                }
-            }
-        }
     }
 }
 
 androidComponents {
+    val abiCodes = mapOf(
+        "armeabi-v7a" to 1,
+        "arm64-v8a" to 2,
+        "x86" to 3,
+        "x86_64" to 4
+    )
+
+    onVariants(selector().all()) { variant ->
+        val applicationId = variant.applicationId.get()
+        println("`onVariants` applicationId=${applicationId} variant=${variant.name}")
+
+        variant.resValues.apply {
+            put(variant.makeResValueKey("string", "screen_saver_settings_activity"), ResValue("$applicationId/$packageName.ScreenSaverSettingsActivity"))
+            put(variant.makeResValueKey("string", "search_provider"), ResValue("$applicationId.search_provider"))
+        }
+
+        variant.outputs.forEach { output ->
+            val abi = output.filters.find { it.filterType == FilterType.ABI }?.identifier
+            val baseAbiVersionCode = abiCodes[abi]
+            if (baseAbiVersionCode != null) {
+                val versionCode = output.versionCode.get()
+                val versionCodeOverride = versionCode * 100 + baseAbiVersionCode
+                println("  output versionCodeOverride=$versionCodeOverride for versionCode=$versionCode abi=$abi")
+                output.versionCode = versionCodeOverride
+            }
+        }
+    }
+
     onVariants(selector().withFlavor("store", "izzy")) { variant ->
         // uncompressed native libraries are recommended:
         // https://developer.android.com/build/releases/agp-4-2-0-release-notes#compress-native-libs-dsl
