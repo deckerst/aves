@@ -33,12 +33,16 @@ class _WelcomePageState extends State<WelcomePage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _termsLoader = DefaultAssetBundle.of(context).loadString(_termsPath);
-    _initWelcomeSettings();
+
+    final appFlavor = context.read<AppFlavor>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // settings modification should not be called within building methods
+      _initWelcomeSettings(appFlavor);
+    });
   }
 
-  void _initWelcomeSettings() {
-    // this should be done outside of `initState`/`build`
-    settings.setContextualDefaults(context.read<AppFlavor>());
+  void _initWelcomeSettings(AppFlavor appFlavor) {
+    settings.setContextualDefaults(appFlavor);
     // explicitly set consent values to current defaults
     // so they are not subject to future default changes
     settings.isInstalledAppAccessAllowed = SettingsDefaults.isInstalledAppAccessAllowed;
