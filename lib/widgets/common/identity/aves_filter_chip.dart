@@ -266,6 +266,11 @@ class _AvesFilterChipState extends State<AvesFilterChip> {
           : null;
 
       final label = filter.getLabel(context);
+      final textStyle = TextStyle(
+        fontSize: AvesFilterChip.fontSize,
+        decoration: filter.reversed ? TextDecoration.lineThrough : null,
+        decorationThickness: 2,
+      );
       content = Row(
         mainAxisSize: decoration != null ? .max : .min,
         mainAxisAlignment: .center,
@@ -281,14 +286,13 @@ class _AvesFilterChipState extends State<AvesFilterChip> {
                         children: AText.buildInvisibleCodeAwareTextSpans(
                           context: context,
                           text: label,
+                          style: textStyle,
                         ),
                       )
-                    : TextSpan(text: label),
-                style: TextStyle(
-                  fontSize: AvesFilterChip.fontSize,
-                  decoration: filter.reversed ? TextDecoration.lineThrough : null,
-                  decorationThickness: 2,
-                ),
+                    : TextSpan(
+                        text: label,
+                        style: textStyle,
+                      ),
                 softWrap: false,
                 overflow: .fade,
               ),

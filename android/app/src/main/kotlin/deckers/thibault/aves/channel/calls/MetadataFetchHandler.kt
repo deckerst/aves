@@ -540,7 +540,15 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
         val mimeType = contentAddress.mimeType
         if (MimeTypes.isImage(mimeType)) {
             if (MimeTypes.isRaw(mimeType)) {
-                // for RAW images, `BitmapFactory` and `metadata-extractor` yield the decoded preview dimensions instead of the RAW dimensions
+                // for RAW images:
+                // - `BitmapFactory` yields the decoded preview dimensions instead of the RAW dimensions,
+                // - `ExifInterface` tags `TAG_IMAGE_[WIDTH|HEIGHT]` are documented as basic 0x0100|0x0101 tags,
+                //    but they are actually composite, preferentially from primary IFD, and the most reliable
+                //    (unless the library fails to parse the image),
+                // - `metadata-extractor` finds various tags in `Exif [IFD0/SubIFD]` directories:
+                //   - `TAG_IMAGE_[WIDTH|HEIGHT]` (0x0100|0x0101)
+                //   - `TAG_EXIF_IMAGE_[WIDTH|HEIGHT]` (0xA002|0xA003)
+                //   but they are not consistently reliable across formats.
                 if (canReadWithExifInterface(mimeType)) {
                     try {
                         Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
@@ -550,6 +558,41 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
                         }
                     } catch (_: Exception) {
                         // ignore
+                    }
+                }
+
+                if (width == 0 || height == 0) {
+                    if (canReadWithMetadataExtractor(mimeType)) {
+                        try {
+                            Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
+                                val metadata = MetadataExtractorHelper.safeRead(input, sizeBytes, contentAddress.path, MINIMAL_XMP_PARSING)
+
+                                for (dir in metadata.getDirectoriesOfType(ExifIFD0Directory::class.java)) {
+                                    dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_WIDTH) { width = it }
+                                    dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_HEIGHT) { height = it }
+                                }
+
+                                if (width == 0 || height == 0) {
+                                    for (dir in metadata.getDirectoriesOfType(ExifSubIFDDirectory::class.java)) {
+                                        dir.getSafeInt(ExifDirectoryBase.TAG_EXIF_IMAGE_WIDTH) { width = it }
+                                        dir.getSafeInt(ExifDirectoryBase.TAG_EXIF_IMAGE_HEIGHT) { height = it }
+                                    }
+                                }
+
+                                if (width == 0 || height == 0) {
+                                    for (dir in metadata.getDirectoriesOfType(ExifSubIFDDirectory::class.java)) {
+                                        dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_WIDTH) { width = it }
+                                        dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_HEIGHT) { height = it }
+                                    }
+                                }
+                            }
+                        } catch (_: Exception) {
+                            // ignore
+                        } catch (_: NoClassDefFoundError) {
+                            // ignore
+                        } catch (_: AssertionError) {
+                            // ignore
+                        }
                     }
                 }
             } else {
