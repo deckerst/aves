@@ -165,11 +165,8 @@ class StorageHandler(private val context: Context) : MethodCallHandler {
             return
         }
 
-        // `StorageStatsManager` `getFreeBytes()` is only available from API 26,
-        // and non-primary volume UUIDs cannot be used with it
-        val file = File(path)
         try {
-            result.success(file.freeSpace)
+            result.success(StorageUtils.getVolumeFreeSpace(path))
         } catch (ex: SecurityException) {
             result.error("getFreeSpace-security", "failed because of missing access", ex.message)
         }

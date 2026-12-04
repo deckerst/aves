@@ -18,6 +18,7 @@ import deckers.thibault.aves.model.ContentAddress
 import deckers.thibault.aves.model.ContentProviderCrash
 import deckers.thibault.aves.model.FileDescriptorException
 import deckers.thibault.aves.model.OutputStreamException
+import deckers.thibault.aves.model.PartialTransferException
 import deckers.thibault.aves.model.ReadOnlyFileSystemException
 import deckers.thibault.aves.storage.apis.FilePermissions
 import deckers.thibault.aves.storage.apis.MediaStorePermissions
@@ -564,6 +565,12 @@ object StorageUtils {
      * Misc
      */
 
+    fun getVolumeFreeSpace(volumePath: String): Long {
+        // `StorageStatsManager` `getFreeBytes()` is only available from API 26,
+        // and non-primary volume UUIDs cannot be used with it
+        return File(volumePath).freeSpace
+    }
+
     fun isInDownloadPath(context: Context, anyPath: String): Boolean {
         val volumePath = getVolumePath(context, anyPath) ?: return false
         val downloadDirPath = ensureTrailingSeparator(File(volumePath, Environment.DIRECTORY_DOWNLOADS).path)
@@ -721,7 +728,13 @@ object StorageUtils {
     // auto closes the provided input stream
     fun createTempFile(context: Context, inputStream: InputStream?, streamLength: Long?): File {
         return createTempFile(context).apply {
-            copyFrom(inputStream, streamLength)
+            try {
+                copyFrom(inputStream, streamLength)
+            } catch (ex: PartialTransferException) {
+                val volumePath = getVolumePath(context, path) ?: getPrimaryVolumePath(context)
+                val volumeFreeSpace = getVolumeFreeSpace(volumePath)
+                throw PartialTransferException("${ex.message}, with $volumeFreeSpace free bytes on volume=$volumePath", ex.cause)
+            }
         }
     }
 
