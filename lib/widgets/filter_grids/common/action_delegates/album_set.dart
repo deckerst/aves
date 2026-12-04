@@ -343,6 +343,17 @@ class AlbumChipSetActionDelegate extends ChipSetActionDelegate<AlbumBaseFilter> 
     if (vaultAlbumFilters.isNotEmpty) {
       final allEntries = source.allEntries;
       final emptyVaultAlbums = vaultAlbumFilters.whereNot((v) => allEntries.any(v.test)).map((v) => v.album).toSet();
+
+      // ensure vaults do not contain untracked files on storage
+      if (emptyVaultAlbums.any((v) {
+        final directory = Directory(v);
+        if (!directory.existsSync()) return false;
+        return directory.listSync().isNotEmpty;
+      })) {
+        showFeedback(context, FeedbackType.warn, context.l10n.genericFailureFeedback);
+        return;
+      }
+
       await vaults.remove(emptyVaultAlbums);
     }
   }
