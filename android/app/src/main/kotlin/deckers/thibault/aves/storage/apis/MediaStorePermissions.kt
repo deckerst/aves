@@ -19,6 +19,7 @@ import deckers.thibault.aves.model.provider.ImageProvider.Companion.contentExist
 import deckers.thibault.aves.storage.PathSegments
 import deckers.thibault.aves.storage.PermissionManager
 import deckers.thibault.aves.storage.StorageUtils
+import deckers.thibault.aves.utils.ContextUtils.queryContentPropValue
 import deckers.thibault.aves.utils.LogUtils
 import deckers.thibault.aves.utils.MimeTypes
 import java.util.Locale
@@ -115,16 +116,30 @@ object MediaStorePermissions : StoragePermissions {
     }
 
     fun canEdit(context: Context, contentAddress: ContentAddress): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val safeUri = StorageUtils.getSafeOutputUri(context, contentAddress)
-
-            val pid = Binder.getCallingPid()
-            val uid = Binder.getCallingUid()
-            val flags = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            context.checkUriPermission(safeUri, pid, uid, flags) == PackageManager.PERMISSION_GRANTED
-        } else {
-            false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return false
         }
+
+        // check explicit grant
+        val safeUri = StorageUtils.getSafeOutputUri(context, contentAddress)
+
+        val pid = Binder.getCallingPid()
+        val uid = Binder.getCallingUid()
+        val flags = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        val granted = context.checkUriPermission(safeUri, pid, uid, flags) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            return true
+        }
+
+        // check owner prop
+        try {
+            val ownerPackageName = context.queryContentPropValue(safeUri, contentAddress.mimeType, MediaStore.MediaColumns.OWNER_PACKAGE_NAME)
+            return ownerPackageName == context.packageName
+        } catch (ex: Exception) {
+            Log.w(LOG_TAG, "failed to get owner package name for safeUri=$safeUri", ex)
+        }
+
+        return false
     }
 
     fun canMoveToPath(context: Context, mimeType: String, targetDirPath: String): Boolean {
