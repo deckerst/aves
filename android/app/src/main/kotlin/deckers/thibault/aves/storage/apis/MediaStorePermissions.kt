@@ -92,9 +92,9 @@ object MediaStorePermissions : StoragePermissions {
             MainActivity.pendingPermissionCompleter = CompletableFuture<Boolean>()
             activity.startIntentSenderForResult(intentSender, MainActivity.SCOPED_STORAGE_PERMISSION_REQUEST, null, 0, 0, 0, null)
         } catch (ex: IllegalArgumentException) {
-            // hard-coded limit in Android source code
             val message = ex.message
             if (message == "URI list restricted to 2000 per request") {
+                // hard-coded limit in Android source code
                 throw TransactionTooLargeException(message)
             } else if (message != null && message.startsWith(INVALID_URI_EXCEPTION_MESSAGE_PREFIX)) {
                 val invalidUri = message.substring(INVALID_URI_EXCEPTION_MESSAGE_PREFIX.length).toUri()
@@ -103,7 +103,7 @@ object MediaStorePermissions : StoragePermissions {
                     val retryAddresses = contentAddresses as? ArrayList ?: arrayListOf<ContentAddress>().apply { addAll(contentAddresses) }
                     retryAddresses.remove(invalidAddress)
                     Log.w(LOG_TAG, "retry request without invalid URI=$invalidUri")
-                    requestWriteAccess(activity, retryAddresses)
+                    return requestWriteAccess(activity, retryAddresses)
                 }
             }
             throw ex
