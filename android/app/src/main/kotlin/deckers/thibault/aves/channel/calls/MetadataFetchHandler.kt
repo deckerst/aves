@@ -644,12 +644,16 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
 
         val metadataMap = HashMap<String, Any>()
 
-        // the reported size from source may be defined but missing
-        if (sizeBytes == 0L) {
-            contentAddress.path?.let { path ->
+        // the reported size from source may be defined but wrong
+        contentAddress.path?.let { path ->
+            val file = File(path)
+            if (file.exists()) {
                 try {
-                    sizeBytes = File(path).length()
-                    metadataMap[EntryFields.SIZE_BYTES] = sizeBytes
+                    val fileSize = file.length()
+                    if (fileSize > (sizeBytes ?: 0L)) {
+                        sizeBytes = fileSize
+                        metadataMap[EntryFields.SIZE_BYTES] = sizeBytes
+                    }
                 } catch (_: Exception) {
                     // ignore
                 }
