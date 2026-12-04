@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.beyka.tiffbitmapfactory.TiffBitmapFactory
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.Date
@@ -66,6 +67,7 @@ class DebugHandler(private val context: Context) : MethodCallHandler {
             "getBitmapFactoryInfo" -> ioScope.launch { safe(call, result, ::getBitmapFactoryInfo) }
             "getContentResolverMetadata" -> ioScope.launch { safe(call, result, ::getContentResolverMetadata) }
             "getExifInterfaceMetadata" -> ioScope.launch { safe(call, result, ::getExifInterfaceMetadata) }
+            "getFileProperties" -> ioScope.launch { safe(call, result, ::getFileProperties) }
             "getMediaMetadataRetrieverMetadata" -> ioScope.launch { safe(call, result, ::getMediaMetadataRetrieverMetadata) }
             "getMetadataExtractorSummary" -> ioScope.launch { safe(call, result, ::getMetadataExtractorSummary) }
             "getMp4ParserDump" -> ioScope.launch { safe(call, result, ::getMp4ParserDump) }
@@ -274,6 +276,25 @@ class DebugHandler(private val context: Context) : MethodCallHandler {
                 result.error("getExifInterfaceMetadata-failure", "failed to get exif for $contentAddress", e.message)
                 return
             }
+        }
+        result.success(metadataMap)
+    }
+
+    private fun getFileProperties(call: MethodCall, result: MethodChannel.Result) {
+        val contentAddress = ContentAddress.fromMethodCall(call)
+        if (contentAddress == null) {
+            result.error("getFileProperties-args", "missing arguments", null)
+            return
+        }
+
+        val metadataMap = HashMap<String, String>()
+        val path = contentAddress.path
+        val file = if (path != null) File(path) else null
+        val exists = file != null && file.exists()
+        metadataMap["exists"] = "$exists"
+        if (exists) {
+            metadataMap["lastModified"] = "${file.lastModified()}"
+            metadataMap["sizeBytes"] = "${file.length()}"
         }
         result.success(metadataMap)
     }
