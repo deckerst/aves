@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:aves/app_flavor.dart';
@@ -17,6 +18,7 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/source/media_store_source.dart';
+import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/ref/locale/usage.dart';
 import 'package:aves/ref/mime_types.dart';
 import 'package:aves/services/accessibility_service.dart';
@@ -25,6 +27,7 @@ import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/theme/text.dart';
 import 'package:aves/theme/themes.dart';
+import 'package:aves/utils/android_file_utils.dart';
 import 'package:aves/widgets/about/app_ref.dart';
 import 'package:aves/widgets/collection/collection_grid.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
@@ -822,12 +825,13 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
     AvesApp.canGestureToOtherApps.value = await windowService.isInMultiWindowMode() && !isInPipMode;
   }
 
-  void _onSourceStateChanged() {
+  Future<void> _onSourceStateChanged() async {
     final appMode = context.read<ValueNotifier<AppMode>>().value;
     if (appMode == .main) {
       if (source.isReady) {
-        _checkExpiredTrash();
-        _checkSettingsExport();
+        unawaited(_checkExpiredTrash());
+        unawaited(_checkSettingsExport());
+        unawaited(_checkUntrackedVaults());
         source.stateNotifier.removeListener(_onSourceStateChanged);
       }
     }
@@ -883,6 +887,16 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
         );
       }
     }
+  }
+
+  Future<void> _checkUntrackedVaults() async {
+    final vaultRootDir = Directory(androidFileUtils.vaultRoot);
+    if (!await vaultRootDir.exists()) return;
+
+    final storageVaults = vaultRootDir.listSync().map((v) => pContext.basename(v.path)).toSet();
+    final knownVaults = vaults.all.map((v) => v.name).toSet();
+    final untrackedVaults = storageVaults.whereNot(knownVaults.contains).toSet();
+    debugPrint('found untracked vaults=${untrackedVaults.join(',')}');
   }
 
   Future<void> _applyForceTvLayout() async {

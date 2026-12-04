@@ -212,15 +212,13 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
       }).toSet();
       if (restrictedDirPaths.isNotEmpty) {
         // restore to a safe directory, if original directories are no longer accessible
-        final recoveryPathByVolume = await androidFileUtils.getBinRestoreRecoveryPathByVolume();
+        final recoveryPathByVolume = await androidFileUtils.getRecoveryPathByVolume();
         restrictedDirPaths.forEach((restrictedDirPath) {
           final storageVolume = androidFileUtils.getStorageVolume(restrictedDirPath);
-          final recoveryPath = recoveryPathByVolume[storageVolume];
-          if (recoveryPath != null) {
-            final redirectedItems = {restrictedDirPath, recoveryPath}.expand<AvesEntry>((v) => entriesByDestination.remove(v) ?? {}).toSet();
-            entriesByDestination[recoveryPath] = redirectedItems;
-            debugPrint('restore ${redirectedItems.length} trashed items from restricted dir=$restrictedDirPath to recovery dir=$recoveryPath');
-          }
+          final recoveryPath = recoveryPathByVolume[storageVolume] ?? androidFileUtils.getPrimaryRecoveryPath();
+          final redirectedItems = {restrictedDirPath, recoveryPath}.expand<AvesEntry>((v) => entriesByDestination.remove(v) ?? {}).toSet();
+          entriesByDestination[recoveryPath] = redirectedItems;
+          debugPrint('restore ${redirectedItems.length} trashed items from restricted dir=$restrictedDirPath to recovery dir=$recoveryPath');
         });
       }
     }
