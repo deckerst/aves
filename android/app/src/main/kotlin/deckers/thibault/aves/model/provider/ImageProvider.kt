@@ -558,7 +558,7 @@ abstract class ImageProvider {
             Log.w(LOG_TAG, "failed to get file size for path=$effectiveTargetPath", ex)
         }
         val durationMillis = (afterMove - beforeMove) / 1_000_000
-        Log.d(LOG_TAG, "moved via $moveApi API ${targetSizeBytes}B in ${durationMillis}ms at ${targetSizeBytes / durationMillis}KB/s")
+        Log.d(LOG_TAG, "moved via $moveApi API ${targetSizeBytes}B in ${durationMillis}ms at ${if (durationMillis > 0) targetSizeBytes / durationMillis else Double.POSITIVE_INFINITY}KB/s")
 
         return if (toBin) {
             hashMapOf(

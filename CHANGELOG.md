@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 - crash when discovering large RAW/TIFF from Media Store
 - deleting vaults with untracked files on storage
+- renaming vaults multiple times
 
 ## <a id="v1.15.13"></a>[v1.15.13] - 2026-11-28
 
