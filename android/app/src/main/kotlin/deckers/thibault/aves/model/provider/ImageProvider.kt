@@ -791,19 +791,19 @@ abstract class ImageProvider {
                     targetWidthPx = targetHeightPx.also { targetHeightPx = targetWidthPx }
                 }
 
-                val contentAddress = ContentAddress(mimeType = sourceMimeType, uri = sourceUri, path = sourcePath, pageId = pageId)
+                val sourceContentAddress = ContentAddress(mimeType = sourceMimeType, uri = sourceUri, path = sourcePath, pageId = pageId)
 
                 target = Glide.with(context.applicationContext)
                     .asBitmap()
                     .apply(AvesAppGlideModule.uncachedFullImageOptions)
-                    .load(AvesAppGlideModule.getModel(context, contentAddress, sourceEntry.sizeBytes))
+                    .load(AvesAppGlideModule.getModel(context, sourceContentAddress, sourceEntry.sizeBytes))
                     .submit(targetWidthPx, targetHeightPx)
 
                 var bitmap = withContext(Dispatchers.IO) { target.get() }
                 if (needRotationAfterGlide) {
                     bitmap = BitmapUtils.applyExifOrientation(context, bitmap, rotationDegrees, sourceEntry.isFlipped)
                 }
-                bitmap ?: throw Exception("failed to get image for $contentAddress")
+                bitmap ?: throw Exception("failed to get image for $sourceContentAddress")
 
                 targetMimeType = exportMimeType
                 write = { output ->
@@ -843,17 +843,31 @@ abstract class ImageProvider {
             val newFields = scanNewPath(context, targetPath, exportMimeType)
             val targetUri = (newFields[EntryFields.URI] as String).toUri()
             if (writeMetadata) {
+                val targetContentAddress = ContentAddress(mimeType = targetMimeType, uri = targetUri, path = targetPath, pageId = null)
                 copyMetadata(
                     context = context,
                     sourceMimeType = sourceMimeType,
                     sourceUri = sourceUri,
-                    targetContentAddress = ContentAddress(
-                        mimeType = targetMimeType,
-                        uri = targetUri,
-                        path = targetPath,
-                        pageId = null,
-                    ),
+                    targetContentAddress = targetContentAddress,
                 )
+
+                // rescan, so that the Media Store has the updated size, etc.
+                val completer = CompletableFuture<FieldMap>()
+                val callback = object : ImageOpCallback {
+                    override fun onSuccess(fields: FieldMap) {
+                        completer.complete(fields)
+                    }
+
+                    override fun onFailure(throwable: Throwable) {
+                        completer.completeExceptionally(throwable)
+                    }
+                }
+                try {
+                    scanPostMetadataEdit(context, targetContentAddress, newFields, callback)
+                    completer.join()
+                } catch (ex: Exception) {
+                    Log.d(LOG_TAG, "failed to scan content after metadata copy", ex)
+                }
             }
 
             return newFields
