@@ -24,9 +24,10 @@ class const MetadataTab({
 }
 
 class _MetadataTabState extends State<MetadataTab> {
-  late Future<Map> _bitmapFactoryLoader, _contentResolverMetadataLoader, _exifInterfaceMetadataLoader, _mpvDumpLoader;
-  late Future<Map> _mediaMetadataLoader, _metadataExtractorLoader, _pixyMetaLoader, _tiffStructureLoader, _addressLoader;
+  late Future<Map> _bitmapFactoryLoader, _contentResolverMetadataLoader, _filePropertiesLoader;
+  late Future<Map> _exifInterfaceMetadataLoader, _mediaMetadataLoader, _metadataExtractorLoader, _pixyMetaLoader;
   late Future<String?> _mp4ParserDumpLoader;
+  late Future<Map> _mpvDumpLoader, _tiffStructureLoader, _addressLoader;
 
   AvesEntry get entry => widget.entry;
 
@@ -39,12 +40,15 @@ class _MetadataTabState extends State<MetadataTab> {
   void _loadMetadata() {
     _bitmapFactoryLoader = AndroidDebugService.getBitmapFactoryInfo(entry);
     _contentResolverMetadataLoader = AndroidDebugService.getContentResolverMetadata(entry);
+    _filePropertiesLoader = AndroidDebugService.getFileProperties(entry);
+
     _exifInterfaceMetadataLoader = AndroidDebugService.getExifInterfaceMetadata(entry);
-    _mpvDumpLoader = videoMetadataFetcher.getMetadata(uri: entry.uri, mimeType: entry.mimeType);
     _mediaMetadataLoader = AndroidDebugService.getMediaMetadataRetrieverMetadata(entry);
     _metadataExtractorLoader = AndroidDebugService.getMetadataExtractorSummary(entry);
-    _mp4ParserDumpLoader = AndroidDebugService.getMp4ParserDump(entry);
     _pixyMetaLoader = AndroidDebugService.getPixyMetadata(entry);
+
+    _mp4ParserDumpLoader = AndroidDebugService.getMp4ParserDump(entry);
+    _mpvDumpLoader = videoMetadataFetcher.getMetadata(uri: entry.uri, mimeType: entry.mimeType);
     _tiffStructureLoader = AndroidDebugService.getTiffStructure(entry);
     _addressLoader = entry.hasGps
         ? geocodingService.getAddress(entry.latLng!, settings.avesLocale).then((addresses) {
@@ -77,9 +81,13 @@ class _MetadataTabState extends State<MetadataTab> {
       children: [
         _Section(title: 'Bitmap Factory', loader: _bitmapFactoryLoader),
         _Section(title: 'Content Resolver', loader: _contentResolverMetadataLoader),
+        _Section(title: 'File Properties', loader: _filePropertiesLoader),
+
         _Section(title: 'Exif Interface', loader: _exifInterfaceMetadataLoader),
         _Section(title: 'Media Metadata Retriever', loader: _mediaMetadataLoader),
         _Section(title: 'Metadata Extractor', loader: _metadataExtractorLoader),
+        _Section(title: 'Pixy Meta', loader: _pixyMetaLoader),
+
         _Section(
           title: 'MP4 Parser',
           loader: _mp4ParserDumpLoader,
@@ -104,7 +112,6 @@ class _MetadataTabState extends State<MetadataTab> {
           },
         ),
         _Section(title: 'MPV', loader: _mpvDumpLoader),
-        _Section(title: 'Pixy Meta', loader: _pixyMetaLoader),
         if (entry.mimeType == MimeTypes.tiff)
           _Section(
             title: 'TIFF',

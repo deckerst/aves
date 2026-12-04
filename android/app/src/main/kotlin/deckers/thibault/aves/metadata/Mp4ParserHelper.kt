@@ -380,7 +380,8 @@ object Mp4ParserHelper {
                 }
 
                 is MetaBox -> {
-                    val handlerBox = Path.getPath<HandlerBox>(box, HandlerBox.TYPE).apply { parseDetails() }
+                    val handlerBox = Path.getPath<HandlerBox>(box, HandlerBox.TYPE)
+                    handlerBox?.parseDetails()
                     when (val handlerType = handlerBox?.handlerType ?: MetaBox.TYPE) {
                         "mdir" -> fields.putAll(extractBoxFields(box))
                         else -> fields.putAll(extractBoxFields(box).map { Pair("$handlerType/${it.key}", it.value) }.toMap())

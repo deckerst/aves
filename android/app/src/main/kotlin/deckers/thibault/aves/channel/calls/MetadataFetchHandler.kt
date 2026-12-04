@@ -509,7 +509,7 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
         if (metadataMap.isNotEmpty()) {
             result.success(metadataMap)
         } else {
-            result.error("getAllMetadata-failure", "failed to get metadata for $contentAddress", null)
+            result.error("getAllMetadata-failure", "failed to get metadata for $contentAddress sizeBytes=$sizeBytes", null)
         }
     }
 
