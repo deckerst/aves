@@ -128,13 +128,7 @@ class ActivityResultStreamHandler(private val activity: Activity, arguments: Any
             } else if (ex.anyCauseIs<IntentSender.SendIntentException>()) {
                 error("requestMediaStoreWriteAccess-sendintent", "intent no longer usable", ex)
             } else {
-                val byFromMediaStore = uris.groupBy(MediaStoreUriHelper::isMediaStoreContentUri)
-                error(
-                    "requestMediaStoreWriteAccess-request", "failed to request access to $uriCount uris" +
-                            " (${byFromMediaStore[true]?.size ?: 0} from media store" +
-                            ", ${byFromMediaStore[false]?.size ?: 0} others=${byFromMediaStore[false]}" +
-                            ")", ex
-                )
+                error("requestMediaStoreWriteAccess-request", "failed to request access to $uriCount uris", ex)
             }
         }
     }

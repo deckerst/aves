@@ -80,7 +80,14 @@ object MediaStoreUriHelper {
     @RequiresApi(Build.VERSION_CODES.Q)
     fun getMediaStoreVolumeName(context: Context, anyPath: String): String {
         val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-        val volume = storageManager?.getStorageVolume(File(anyPath))
+
+        val volume = try {
+            storageManager?.getStorageVolume(File(anyPath))
+        } catch (ex: SecurityException) {
+            // querying the volume sometimes yield a security exception with the message:
+            // "Need INTERACT_ACROSS_USERS to get volumes for another user"
+            throw Exception("failed to get volume name for path=$anyPath", ex)
+        }
         if (volume == null && StorageUtils.isOnPrimaryVolumePathForAnyUser(anyPath)) {
             return MediaStore.VOLUME_EXTERNAL_PRIMARY
         }
