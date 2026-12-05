@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 
 - Viewer/Info: show invisible characters in title and path
 
+### Changed
+
+- upgraded Flutter to stable v3.50.2
+
 ### Fixed
 
 - crash when discovering large RAW/TIFF from Media Store
