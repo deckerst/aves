@@ -4969,7 +4969,7 @@ public class ExifInterfaceFork {
     public void saveAttributes() throws IOException {
         if (!isSupportedFormatForSavingAttributes(mMimeType)) {
             throw new IOException("ExifInterface only supports saving attributes for JPEG, PNG, "
-                    + "and WebP formats.");
+                    + "and WebP formats (detected input format=" + mMimeType + ").");
         }
         if (mSeekableFileDescriptor == null && mFilename == null) {
             throw new IOException(
