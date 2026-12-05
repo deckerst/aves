@@ -8,13 +8,13 @@ publish_to: none
 # - edit GitHub changelog:     /CHANGELOG.md
 # - edit Play Store changelog: /whatsnew/whatsnew-en-US
 # - run `scripts/apply_version_bump.sh`
-version: 1.15.13+187
+version: 1.15.14+188
 
 environment:
   # this project bundles Flutter SDK via `flutter_wrapper`
   # cf https://github.com/passsy/flutter_wrapper
-  flutter: 3.50.1
-  sdk: ">=3.14.0 <4.0.0"
+  flutter: 3.50.2
+  sdk: ">=3.14.2 <4.0.0"
 
 platforms:
   android:
