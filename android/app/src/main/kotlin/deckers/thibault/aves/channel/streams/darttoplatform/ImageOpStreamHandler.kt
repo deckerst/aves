@@ -193,7 +193,7 @@ class ImageOpStreamHandler(private val context: Context, private val arguments: 
         }
 
         val byProvider = entriesToNewName.entries.groupBy { kv -> getProvider(context, kv.key.uri) }
-        for ((provider, entryList) in byProvider) {
+        for ([provider, entryList] in byProvider) {
             if (provider == null) {
                 error("rename-provider", "failed to find provider for entry=${entryList.firstOrNull()}", null)
                 return

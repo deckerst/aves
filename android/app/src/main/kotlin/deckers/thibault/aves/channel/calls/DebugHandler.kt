@@ -310,7 +310,7 @@ class DebugHandler(private val context: Context) : MethodCallHandler {
         val retriever = StorageUtils.openMetadataRetriever(context, contentAddress)
         if (retriever != null) {
             try {
-                for ((code, name) in MediaMetadataRetrieverHelper.allKeys) {
+                for ([code, name] in MediaMetadataRetrieverHelper.allKeys) {
                     retriever.extractMetadata(code)?.let { metadataMap[name] = it }
                 }
             } catch (_: Exception) {

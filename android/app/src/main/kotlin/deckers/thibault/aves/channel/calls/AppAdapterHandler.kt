@@ -93,7 +93,7 @@ class AppAdapterHandler(private val context: Context) : MethodCallHandler {
                         var englishLabel: String? = null
                         try {
                             val resources = pm.getResourcesForApplication(appInfo)
-                            // `updateConfiguration` is deprecated but it seems to be the only way
+                            // `updateConfiguration` is deprecated, but it seems to be the only way
                             // to query resources from another app with a specific locale.
                             // The following methods do not work:
                             // - `resources.getConfiguration().setLocale(...)`
@@ -234,6 +234,7 @@ class AppAdapterHandler(private val context: Context) : MethodCallHandler {
                         clip = ClipData.newPlainText(label, text)
                     }
                     Log.d(LOG_TAG, "copy to clipboard clip=${clip}")
+                    @Suppress("UsePropertyAccessSyntax")
                     clipboardManager.setPrimaryClip(clip)
                     result.success(true)
                 } else {

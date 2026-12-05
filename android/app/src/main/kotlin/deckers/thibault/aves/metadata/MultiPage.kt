@@ -96,7 +96,7 @@ object MultiPage {
     }
 
     private fun getIsoBMFFImageSefdMotionPhotoVideoSizing(context: Context, uri: Uri): Pair<Long, Long>? {
-        Mp4ParserHelper.getSamsungSefd(context, uri)?.let { (sefdOffset, sefdBytes) ->
+        Mp4ParserHelper.getSamsungSefd(context, uri)?.let { [sefdOffset, sefdBytes] ->
             // we could properly parse each tag until we find the "embedded video" tag (0x0a30)
             // but it seems that decoding the SEFT trailer is necessary for this,
             // so we simply search for the "MotionPhoto_Data" sequence instead
@@ -220,7 +220,7 @@ object MultiPage {
         val baseOffset = getJpegMpfBaseOffset(context, contentAddress, sizeBytes)
         val mpEntries = getJpegMpfEntries(context, contentAddress, sizeBytes)
         if (mpEntries != null && baseOffset != null) {
-            for ((pageIndex, mpEntry) in mpEntries.withIndex()) {
+            for ([pageIndex, mpEntry] in mpEntries.withIndex()) {
                 mpEntry.mimeType?.let { embedMimeType ->
                     val page = hashMapOf<String, Any?>(
                         KEY_PAGE to pageIndex,
@@ -359,7 +359,7 @@ object MultiPage {
     }
 
     private fun getMotionPhotoVideoInfo(context: Context, contentAddress: ContentAddress, sizeBytes: Long): MediaFormat? {
-        getMotionPhotoVideoSizing(context, contentAddress, sizeBytes)?.let { (videoOffset, videoSize) ->
+        getMotionPhotoVideoSizing(context, contentAddress, sizeBytes)?.let { [videoOffset, videoSize] ->
             return getEmbedVideoInfo(context, contentAddress, videoOffset, videoSize)
         }
         return null

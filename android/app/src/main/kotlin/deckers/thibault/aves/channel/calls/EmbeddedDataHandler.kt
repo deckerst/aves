@@ -222,7 +222,7 @@ class EmbeddedDataHandler(private val context: Context) : MethodCallHandler {
             return
         }
 
-        MultiPage.getMotionPhotoVideoSizing(context, contentAddress, sizeBytes)?.let { (videoOffset, videoSize) ->
+        MultiPage.getMotionPhotoVideoSizing(context, contentAddress, sizeBytes)?.let { [videoOffset, videoSize] ->
             StorageUtils.openInputStream(context, contentAddress.uri)?.let { input ->
                 input.skip(videoOffset)
                 copyEmbeddedBytes(result, MimeTypes.MP4, displayName, input, videoSize)

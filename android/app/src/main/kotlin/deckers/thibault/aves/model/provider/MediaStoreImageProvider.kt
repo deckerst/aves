@@ -191,7 +191,7 @@ class MediaStoreImageProvider : ImageProvider() {
                 Log.e(LOG_TAG, "failed to get content IDs for contentUri=$contentUri", ex)
             }
         }
-        sinceGenerationByVolume.forEach { (volumeName, sinceGeneration) ->
+        sinceGenerationByVolume.forEach { [volumeName, sinceGeneration] ->
             check(context, sinceGeneration, MediaStore.Images.Media.getContentUri(volumeName))
             check(context, sinceGeneration, MediaStore.Video.Media.getContentUri(volumeName))
         }

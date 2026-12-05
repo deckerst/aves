@@ -302,7 +302,7 @@ object StorageUtils {
                     }
                 } ?: false
             }?.let { uriPermission ->
-                splitTreeDocumentUri(uriPermission.uri)?.let { (uuid, _) ->
+                splitTreeDocumentUri(uriPermission.uri)?.let { [uuid, _] ->
                     return uuid
                 }
             }
@@ -412,7 +412,7 @@ object StorageUtils {
     // content://com.android.externalstorage.documents/tree/primary%3A              -> /storage/emulated/0/
     // content://com.android.externalstorage.documents/tree/10F9-3F13%3APictures    -> /storage/10F9-3F13/Pictures/
     fun convertTreeDocumentUriToDirPath(context: Context, treeDocumentUri: Uri): String? {
-        splitTreeDocumentUri(treeDocumentUri)?.let { (uuid, relativePath) ->
+        splitTreeDocumentUri(treeDocumentUri)?.let { [uuid, relativePath] ->
             val volumePath = getVolumePathFromTreeDocumentUriUuid(context, uuid)
             if (volumePath != null) {
                 return ensureTrailingSeparator(volumePath + relativePath)
