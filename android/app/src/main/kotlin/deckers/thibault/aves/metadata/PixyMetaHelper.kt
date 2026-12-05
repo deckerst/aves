@@ -33,7 +33,7 @@ object PixyMetaHelper {
         }
 
         val metadataByType = PixyMetadata.readMetadata(input)
-        for ((type, metadata) in metadataByType.entries) {
+        for ([type, metadata] in metadataByType.entries) {
             if (type == MetadataType.XMP) {
                 val xmp = metadataByType[MetadataType.XMP] as XMP?
                 if (xmp != null) {

@@ -110,7 +110,7 @@ object MimeTypes {
     // * Supported for reading: JPEG, PNG, WebP, HEIC, DNG, CR2, NEF, NRW, ARW, RW2, ORF, PEF, SRW, RAF, AVIF (on API 31+).
     // * Supported for writing: JPEG, PNG, WebP.
     fun canReadWithExifInterface(mimeType: String, strict: Boolean = true): Boolean {
-        return !strict || ExifInterface.isSupportedMimeType(mimeType) || mimeType == AVIF
+        return !strict || ExifInterface.isSupportedMimeType(mimeType) || mimeType == DNG || mimeType == AVIF
     }
 
     // as of latest PixyMeta

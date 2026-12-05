@@ -18,11 +18,13 @@ import deckers.thibault.aves.model.ContentAddress
 import deckers.thibault.aves.model.ContentProviderCrash
 import deckers.thibault.aves.model.FileDescriptorException
 import deckers.thibault.aves.model.OutputStreamException
+import deckers.thibault.aves.model.PartialTransferException
 import deckers.thibault.aves.model.ReadOnlyFileSystemException
 import deckers.thibault.aves.storage.apis.FilePermissions
 import deckers.thibault.aves.storage.apis.MediaStorePermissions
 import deckers.thibault.aves.storage.apis.SafPermissions
 import deckers.thibault.aves.utils.FileUtils.copyFrom
+import deckers.thibault.aves.utils.FileUtils.getFolderSize
 import deckers.thibault.aves.utils.LogUtils
 import deckers.thibault.aves.utils.UriUtils.isDataScheme
 import deckers.thibault.aves.utils.UriUtils.isFileScheme
@@ -300,7 +302,7 @@ object StorageUtils {
                     }
                 } ?: false
             }?.let { uriPermission ->
-                splitTreeDocumentUri(uriPermission.uri)?.let { (uuid, _) ->
+                splitTreeDocumentUri(uriPermission.uri)?.let { [uuid, _] ->
                     return uuid
                 }
             }
@@ -410,7 +412,7 @@ object StorageUtils {
     // content://com.android.externalstorage.documents/tree/primary%3A              -> /storage/emulated/0/
     // content://com.android.externalstorage.documents/tree/10F9-3F13%3APictures    -> /storage/10F9-3F13/Pictures/
     fun convertTreeDocumentUriToDirPath(context: Context, treeDocumentUri: Uri): String? {
-        splitTreeDocumentUri(treeDocumentUri)?.let { (uuid, relativePath) ->
+        splitTreeDocumentUri(treeDocumentUri)?.let { [uuid, relativePath] ->
             val volumePath = getVolumePathFromTreeDocumentUriUuid(context, uuid)
             if (volumePath != null) {
                 return ensureTrailingSeparator(volumePath + relativePath)
@@ -563,6 +565,12 @@ object StorageUtils {
     /**
      * Misc
      */
+
+    fun getVolumeFreeSpace(volumePath: String): Long {
+        // `StorageStatsManager` `getFreeBytes()` is only available from API 26,
+        // and non-primary volume UUIDs cannot be used with it
+        return File(volumePath).freeSpace
+    }
 
     fun isInDownloadPath(context: Context, anyPath: String): Boolean {
         val volumePath = getVolumePath(context, anyPath) ?: return false
@@ -721,7 +729,14 @@ object StorageUtils {
     // auto closes the provided input stream
     fun createTempFile(context: Context, inputStream: InputStream?, streamLength: Long?): File {
         return createTempFile(context).apply {
-            copyFrom(inputStream, streamLength)
+            try {
+                copyFrom(inputStream, streamLength)
+            } catch (ex: PartialTransferException) {
+                val volumePath = getVolumePath(context, path) ?: getPrimaryVolumePath(context)
+                val volumeFreeSpace = getVolumeFreeSpace(volumePath)
+                val tempDirectorySize = getFolderSize(getTempDirectory(context))
+                throw PartialTransferException("${ex.message}, with $volumeFreeSpace free bytes on volume=$volumePath, temp directory size=$tempDirectorySize", ex.cause)
+            }
         }
     }
 

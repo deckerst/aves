@@ -22,9 +22,7 @@ class const OverlayDateRow({
     final dateText = date != null ? formatDateTime(date, locale, use24hour) : AText.valueNotAvailable;
     final resolutionText = entry.isSvg
         ? entry.aspectRatioText
-        : entry.isSized
-        ? entry.getResolutionText(locale)
-        : '';
+        : entry.getResolutionText(locale);
 
     return Row(
       children: [

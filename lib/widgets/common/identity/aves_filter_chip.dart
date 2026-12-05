@@ -3,12 +3,14 @@ import 'dart:math';
 
 import 'package:aves/app_mode.dart';
 import 'package:aves/model/covers.dart';
+import 'package:aves/model/filters/coordinate.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/filters/rating.dart';
 import 'package:aves/model/settings/enums/accessibility_animations.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/icons.dart';
+import 'package:aves/theme/text.dart';
 import 'package:aves/theme/themes.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/collection/filter_bar.dart';
@@ -77,6 +79,10 @@ class const AvesFilterChip({
     return (mqWidth - mqHorizontalPadding - chipPadding * minChipPerRow - rowPadding) / minChipPerRow;
   }
 
+  static bool shouldShowInvisibleCharacters(CollectionFilter filter) {
+    return filter is! CoordinateFilter;
+  }
+
   static Future<void> showDefaultLongPressMenu(
     BuildContext context,
     CollectionFilter filter,
@@ -116,12 +122,22 @@ class const AvesFilterChip({
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     const touchArea = Size(kMinInteractiveDimension, kMinInteractiveDimension);
     final animations = context.read<Settings>().accessibilityAnimations;
+    final header = filter.getTooltip(context);
     final selectedAction = await showMenu<ChipAction>(
       context: context,
       position: RelativeRect.fromRect(tapPosition & touchArea, Offset.zero & overlay.size),
       items: [
         PopupMenuItem(
-          child: Text(filter.getTooltip(context)),
+          child: SelectableText.rich(
+            shouldShowInvisibleCharacters(filter)
+                ? TextSpan(
+                    children: AText.buildInvisibleCodeAwareTextSpans(
+                      context: context,
+                      text: header,
+                    ),
+                  )
+                : TextSpan(text: header),
+          ),
         ),
         if (actions.isNotEmpty) ...[
           const PopupMenuDivider(),
@@ -249,6 +265,12 @@ class _AvesFilterChipState extends State<AvesFilterChip> {
             )
           : null;
 
+      final label = filter.getLabel(context);
+      final textStyle = TextStyle(
+        fontSize: AvesFilterChip.fontSize,
+        decoration: filter.reversed ? TextDecoration.lineThrough : null,
+        decorationThickness: 2,
+      );
       content = Row(
         mainAxisSize: decoration != null ? .max : .min,
         mainAxisAlignment: .center,
@@ -258,13 +280,19 @@ class _AvesFilterChipState extends State<AvesFilterChip> {
           if (showText)
             Flexible(
               // label can be multiline (e.g. coordinates)
-              child: Text(
-                filter.getLabel(context),
-                style: TextStyle(
-                  fontSize: AvesFilterChip.fontSize,
-                  decoration: filter.reversed ? TextDecoration.lineThrough : null,
-                  decorationThickness: 2,
-                ),
+              child: Text.rich(
+                AvesFilterChip.shouldShowInvisibleCharacters(filter)
+                    ? TextSpan(
+                        children: AText.buildInvisibleCodeAwareTextSpans(
+                          context: context,
+                          text: label,
+                          style: textStyle,
+                        ),
+                      )
+                    : TextSpan(
+                        text: label,
+                        style: textStyle,
+                      ),
                 softWrap: false,
                 overflow: .fade,
               ),

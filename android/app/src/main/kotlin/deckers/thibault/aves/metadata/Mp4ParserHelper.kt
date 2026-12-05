@@ -135,13 +135,13 @@ object Mp4ParserHelper {
 
             // write edited movie box
             val movieBoxBytes = isoFile.movieBox.toBytes()
-            edits.removeAll { (offset, _) -> offset == appendOffset }
+            edits.removeAll { [offset, _] -> offset == appendOffset }
             edits.add(Pair(appendOffset, movieBoxBytes))
             appendOffset += movieBoxBytes.size
 
             // write edited XMP box
             isoFile.xmpBox?.let { box ->
-                edits.removeAll { (offset, _) -> offset == appendOffset }
+                edits.removeAll { [offset, _] -> offset == appendOffset }
                 edits.add(Pair(appendOffset, box.toBytes()))
                 appendOffset += box.size
             }
@@ -376,11 +376,12 @@ object Mp4ParserHelper {
                         "Altitude" to box.altitude.toString(),
                         "Astronomical Body" to box.astronomicalBody,
                         "Additional Notes" to box.additionalNotes,
-                    ).forEach { (k, v) -> fields["$key/$k"] = v }
+                    ).forEach { [k, v] -> fields["$key/$k"] = v }
                 }
 
                 is MetaBox -> {
-                    val handlerBox = Path.getPath<HandlerBox>(box, HandlerBox.TYPE).apply { parseDetails() }
+                    val handlerBox = Path.getPath<HandlerBox>(box, HandlerBox.TYPE)
+                    handlerBox?.parseDetails()
                     when (val handlerType = handlerBox?.handlerType ?: MetaBox.TYPE) {
                         "mdir" -> fields.putAll(extractBoxFields(box))
                         else -> fields.putAll(extractBoxFields(box).map { Pair("$handlerType/${it.key}", it.value) }.toMap())

@@ -104,17 +104,19 @@ class AndroidFileUtils {
     return volume != null || anyPath.endsWith(separator) ? volume : getStorageVolume('$anyPath$separator');
   }
 
-  Future<Map<StorageVolume, String>> getBinRestoreRecoveryPathByVolume() async {
-    String recoveryPathForStorageVolume(String volumePath) {
-      final picturesPath = pContext.join(volumePath, standardDirPictures);
-      return pContext.join(picturesPath, recoveryDir);
-    }
+  String _recoveryPathForStorageVolume(String volumePath) {
+    final picturesPath = pContext.join(volumePath, standardDirPictures);
+    return pContext.join(picturesPath, recoveryDir);
+  }
 
-    final primaryRecoveryPath = recoveryPathForStorageVolume(primaryStorage);
+  String getPrimaryRecoveryPath() => _recoveryPathForStorageVolume(primaryStorage);
+
+  Future<Map<StorageVolume, String>> getRecoveryPathByVolume() async {
+    final primaryRecoveryPath = getPrimaryRecoveryPath();
     final recoveryPathByVolume = Map.fromEntries(
       await Future.wait(
         storageVolumes.map((volume) async {
-          final recoveryPath = recoveryPathForStorageVolume(volume.path);
+          final recoveryPath = _recoveryPathForStorageVolume(volume.path);
           final recoveryApiByDir = await storagePermissionService.getEditionApis({recoveryPath}, insertion: true);
           final isRestricted = recoveryApiByDir.entries.any((kv) => kv.value.isEmpty);
           return MapEntry(volume, isRestricted ? primaryRecoveryPath : recoveryPath);

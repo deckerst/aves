@@ -241,14 +241,14 @@ class HomeWidgetProvider : AppWidgetProvider() {
                 // multiple rendering for all possible sizes
                 val views = RemoteViews(
                     bytesBySizeDip.associateBy(
-                        { (sizeDip, _) -> sizeDip },
-                        { (sizeDip, bytes) -> createRemoteViewsForSize(context, widgetId, sizeDip, bytes, updateOnTap) },
-                    ).filterValues { it != null }.mapValues { (_, view) -> view!! }
+                        { [sizeDip, _] -> sizeDip },
+                        { [sizeDip, bytes] -> createRemoteViewsForSize(context, widgetId, sizeDip, bytes, updateOnTap) },
+                    ).filterValues { it != null }.mapValues { [_, view] -> view!! }
                 )
                 appWidgetManager.updateAppWidget(widgetId, views)
             } else {
                 // single rendering
-                val (sizeDip, bytes) = bytesBySizeDip.first()
+                val [sizeDip, bytes] = bytesBySizeDip.first()
                 val views = createRemoteViewsForSize(context, widgetId, sizeDip, bytes, updateOnTap)
                 appWidgetManager.updateAppWidget(widgetId, views)
             }

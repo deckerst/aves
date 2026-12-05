@@ -998,5 +998,6 @@
     "aboutCreditsStateFlags": "As bandeiras estatais son de Wikimedia Commons. Son de dominio público, agás:",
     "sortRandomly": "Aleatorio",
     "searchCredentialsSectionTitle": "Credenciais de contido",
-    "settingsThumbnailShowCredentialValidity": "Amosar a validez da credencial"
+    "settingsThumbnailShowCredentialValidity": "Amosar a validez da credencial",
+    "settingsThumbnailShowFormat": "Amosar o formato"
 }

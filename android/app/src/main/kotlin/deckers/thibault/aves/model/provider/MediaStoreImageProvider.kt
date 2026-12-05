@@ -25,7 +25,6 @@ import deckers.thibault.aves.storage.StorageUtils.removeTrailingSeparator
 import deckers.thibault.aves.storage.apis.FilePermissions
 import deckers.thibault.aves.storage.apis.MediaStorePermissions
 import deckers.thibault.aves.utils.LogUtils
-import deckers.thibault.aves.utils.MimeTypes
 import deckers.thibault.aves.utils.MimeTypes.isImage
 import deckers.thibault.aves.utils.MimeTypes.isVideo
 import kotlinx.coroutines.delay
@@ -192,7 +191,7 @@ class MediaStoreImageProvider : ImageProvider() {
                 Log.e(LOG_TAG, "failed to get content IDs for contentUri=$contentUri", ex)
             }
         }
-        sinceGenerationByVolume.forEach { (volumeName, sinceGeneration) ->
+        sinceGenerationByVolume.forEach { [volumeName, sinceGeneration] ->
             check(context, sinceGeneration, MediaStore.Images.Media.getContentUri(volumeName))
             check(context, sinceGeneration, MediaStore.Video.Media.getContentUri(volumeName))
         }
@@ -235,7 +234,6 @@ class MediaStoreImageProvider : ImageProvider() {
 
                 // video only
                 val durationColumn = cursor.getColumnIndex(MediaColumns.DURATION)
-                val needDuration = projection.contentEquals(VIDEO_PROJECTION)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
@@ -261,7 +259,7 @@ class MediaStoreImageProvider : ImageProvider() {
                                 // some directories are wrongly registered as media (e.g. `.../Android/media/is.xyz.mpv`)
                                 Log.w(LOG_TAG, "failed to make entry from uri=$itemUri because path=$path refers to a directory")
                             } else {
-                                var entryFields: FieldMap = hashMapOf(
+                                val entryFields: FieldMap = hashMapOf(
                                     EntryFields.ORIGIN to SourceEntry.ORIGIN_MEDIA_STORE_CONTENT,
                                     EntryFields.URI to itemUri.toString(),
                                     EntryFields.PATH to path,
@@ -278,18 +276,6 @@ class MediaStoreImageProvider : ImageProvider() {
                                     EntryFields.CONTENT_ID to id,
                                 )
 
-                                if (MimeTypes.isRaw(mimeType)
-                                    || (width <= 0 || height <= 0) && needSize(mimeType)
-                                    || durationMillis == 0L && needDuration
-                                ) {
-                                    // Some images are incorrectly registered in the Media Store,
-                                    // missing some attributes such as width, height, orientation.
-                                    // Also, the reported size of raw images is inconsistent across devices
-                                    // and Android versions (sometimes the raw size, sometimes the decoded size).
-                                    val entry = SourceEntry(entryFields).fillPreCatalogMetadata(context)
-                                    entryFields = entry.toMap()
-                                }
-
                                 getFileModifiedDateMillis(path)?.let { entryFields[EntryFields.DATE_MODIFIED_MILLIS] = it }
 
                                 handleNewEntry(entryFields)
@@ -305,8 +291,6 @@ class MediaStoreImageProvider : ImageProvider() {
         }
         return found
     }
-
-    private fun needSize(mimeType: String) = MimeTypes.SVG != mimeType
 
     override suspend fun renameSingle(
         context: Context,

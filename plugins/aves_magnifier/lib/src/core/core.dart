@@ -433,15 +433,19 @@ class _AvesMagnifierState extends State<AvesMagnifier> with TickerProviderStateM
 
         final position = magnifierState.position;
         final applyScale = widget.applyScale;
+        final contentSize = widget.contentSize;
+        final contentSized = !contentSize.isEmpty;
 
-        Widget child = CustomSingleChildLayout(
-          delegate: _CenterWithOriginalSizeDelegate(
-            widget.contentSize,
-            basePosition,
-            applyScale,
-          ),
-          child: widget.child,
-        );
+        Widget child = contentSized
+            ? CustomSingleChildLayout(
+                delegate: _CenterWithOriginalSizeDelegate(
+                  contentSize,
+                  basePosition,
+                  applyScale,
+                ),
+                child: widget.child,
+              )
+            : const SizedBox();
 
         return MagnifierGestureDetector(
           hitDetector: this,
@@ -462,7 +466,7 @@ class _AvesMagnifierState extends State<AvesMagnifier> with TickerProviderStateM
                   maxScale: widget.maxScale,
                   initialScale: widget.initialScale,
                   viewportSize: constraints.biggest,
-                  contentSize: widget.contentSize.isEmpty == false ? widget.contentSize : constraints.biggest,
+                  contentSize: contentSized ? contentSize : constraints.biggest,
                 );
                 controller.setScaleBoundaries(boundaries);
 

@@ -558,7 +558,7 @@ abstract class ImageProvider {
             Log.w(LOG_TAG, "failed to get file size for path=$effectiveTargetPath", ex)
         }
         val durationMillis = (afterMove - beforeMove) / 1_000_000
-        Log.d(LOG_TAG, "moved via $moveApi API ${targetSizeBytes}B in ${durationMillis}ms at ${targetSizeBytes / durationMillis}KB/s")
+        Log.d(LOG_TAG, "moved via $moveApi API ${targetSizeBytes}B in ${durationMillis}ms at ${if (durationMillis > 0) targetSizeBytes / durationMillis else Double.POSITIVE_INFINITY}KB/s")
 
         return if (toBin) {
             hashMapOf(
@@ -577,7 +577,7 @@ abstract class ImageProvider {
         isCancelledOp: CancelCheck,
         callback: ImageOpCallback,
     ) {
-        for ((entry, desiredName) in entriesToNewName) {
+        for ([entry, desiredName] in entriesToNewName) {
             val sourceUri = entry.uri
             val sourcePath = entry.path
             val mimeType = entry.mimeType
@@ -791,19 +791,19 @@ abstract class ImageProvider {
                     targetWidthPx = targetHeightPx.also { targetHeightPx = targetWidthPx }
                 }
 
-                val contentAddress = ContentAddress(mimeType = sourceMimeType, uri = sourceUri, path = sourcePath, pageId = pageId)
+                val sourceContentAddress = ContentAddress(mimeType = sourceMimeType, uri = sourceUri, path = sourcePath, pageId = pageId)
 
                 target = Glide.with(context.applicationContext)
                     .asBitmap()
                     .apply(AvesAppGlideModule.uncachedFullImageOptions)
-                    .load(AvesAppGlideModule.getModel(context, contentAddress, sourceEntry.sizeBytes))
+                    .load(AvesAppGlideModule.getModel(context, sourceContentAddress, sourceEntry.sizeBytes))
                     .submit(targetWidthPx, targetHeightPx)
 
                 var bitmap = withContext(Dispatchers.IO) { target.get() }
                 if (needRotationAfterGlide) {
                     bitmap = BitmapUtils.applyExifOrientation(context, bitmap, rotationDegrees, sourceEntry.isFlipped)
                 }
-                bitmap ?: throw Exception("failed to get image for $contentAddress")
+                bitmap ?: throw Exception("failed to get image for $sourceContentAddress")
 
                 targetMimeType = exportMimeType
                 write = { output ->
@@ -843,17 +843,31 @@ abstract class ImageProvider {
             val newFields = scanNewPath(context, targetPath, exportMimeType)
             val targetUri = (newFields[EntryFields.URI] as String).toUri()
             if (writeMetadata) {
+                val targetContentAddress = ContentAddress(mimeType = targetMimeType, uri = targetUri, path = targetPath, pageId = null)
                 copyMetadata(
                     context = context,
                     sourceMimeType = sourceMimeType,
                     sourceUri = sourceUri,
-                    targetContentAddress = ContentAddress(
-                        mimeType = targetMimeType,
-                        uri = targetUri,
-                        path = targetPath,
-                        pageId = null,
-                    ),
+                    targetContentAddress = targetContentAddress,
                 )
+
+                // rescan, so that the Media Store has the updated size, etc.
+                val completer = CompletableFuture<FieldMap>()
+                val callback = object : ImageOpCallback {
+                    override fun onSuccess(fields: FieldMap) {
+                        completer.complete(fields)
+                    }
+
+                    override fun onFailure(throwable: Throwable) {
+                        completer.completeExceptionally(throwable)
+                    }
+                }
+                try {
+                    scanPostMetadataEdit(context, targetContentAddress, newFields, callback)
+                    completer.join()
+                } catch (ex: Exception) {
+                    Log.d(LOG_TAG, "failed to scan content after metadata copy", ex)
+                }
             }
 
             return newFields
@@ -905,7 +919,7 @@ abstract class ImageProvider {
         }
         if (exifData.isNotEmpty()) {
             val exifInterface = ExifInterface(editableFile)
-            exifData.entries.forEach { (tag, value) ->
+            exifData.entries.forEach { [tag, value] ->
                 exifInterface.setAttribute(tag, value)
             }
 
@@ -1391,7 +1405,7 @@ abstract class ImageProvider {
             pfd.use {
                 FileOutputStream(it.fileDescriptor).use { outputStream ->
                     outputStream.channel.use { outputChannel ->
-                        edits.forEach { (offset, bytes) ->
+                        edits.forEach { [offset, bytes] ->
                             bytes.inputStream().use { inputStream ->
                                 Channels.newChannel(inputStream).use { inputChannel ->
                                     outputChannel.transferFrom(inputChannel, offset, bytes.size.toLong())

@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## <a id="unreleased"></a>[Unreleased]
 
+## <a id="v1.15.14"></a>[v1.15.14] - 2026-12-05
+
+### Added
+
+- Viewer/Info: show invisible characters in title and path
+
+### Changed
+
+- upgraded Flutter to stable v3.50.2
+
+### Fixed
+
+- crash when discovering large RAW/TIFF from Media Store
+- deleting vaults with untracked files on storage
+- renaming vaults multiple times
+- conversion metadata copy
+
 ## <a id="v1.15.13"></a>[v1.15.13] - 2026-11-28
 
 ### Fixed

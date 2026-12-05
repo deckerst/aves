@@ -106,7 +106,7 @@ object FileUtils {
                 Channels.newChannel(inputStream).use { input ->
                     val actuallyTransferred = fileOutput.transferFrom(input, 0, streamLength)
                     if (actuallyTransferred != streamLength) {
-                        throw PartialTransferException("failed to transfer $streamLength bytes, only transferred $actuallyTransferred bytes from input stream to file=$this")
+                        throw PartialTransferException("transferred $actuallyTransferred/$streamLength bytes from input stream to file=$this")
                     }
                 }
             }
@@ -127,7 +127,7 @@ object FileUtils {
                     val fileSize = fileInput.size()
                     val actuallyTransferred = fileInput.transferTo(0, fileSize, output)
                     if (actuallyTransferred != fileSize) {
-                        throw PartialTransferException("failed to transfer $fileSize bytes, only transferred $actuallyTransferred bytes from file=$this to output stream")
+                        throw PartialTransferException("transferred $actuallyTransferred/$fileSize bytes from file=$this to output stream")
                     }
                 }
             }

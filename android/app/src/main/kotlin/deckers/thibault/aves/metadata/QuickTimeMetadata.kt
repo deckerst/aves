@@ -45,7 +45,7 @@ object QuickTimeMetadata {
                     payload
                         .asList()
                         .chunked(2)
-                        .map { (h, l) -> ((h.toInt() shl 8) + l.toInt()).toShort() }
+                        .map { [h, l] -> ((h.toInt() shl 8) + l.toInt()).toShort() }
                         .joinToString()
                 }
                 // 0x01: string

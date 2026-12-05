@@ -168,6 +168,9 @@ class MimeTypes {
       case bmp:
       case bmpX:
         return bmp;
+      case dng:
+      case dngX:
+        return dng;
       case flv:
       case flvX:
         return flv;

@@ -77,7 +77,7 @@ object BitmapConversion {
         // unpacking from ARGB_8888 and packing to ARGB_8888
         // stored as [3,2,1,0] -> [AAAAAAAA BBBBBBBB GGGGGGGG RRRRRRRR]
         for (i in start..<end step srcBpp) {
-            val (iR, iG, iB, _) = unpackArgb8888(bytes, i)
+            val [iR, iG, iB, _] = unpackArgb8888(bytes, i)
 
             // components as floats in destination color space
             val dstSpaceFloats = connector.transform(iR / srcMax, iG / srcMax, iB / srcMax)
@@ -113,7 +113,7 @@ object BitmapConversion {
         // unpacking from ARGB_8888 and packing to RGBA_1010102
         // stored as [3,2,1,0] -> [AAAAAAAA BBBBBBBB GGGGGGGG RRRRRRRR]
         for (i in start..<end step srcBpp) {
-            val (iR, iG, iB, iA) = unpackArgb8888(bytes, i)
+            val [iR, iG, iB, iA] = unpackArgb8888(bytes, i)
 
             // components as floats in destination color space
             val dstSpaceFloats = connector.transform(iR / srcMax, iG / srcMax, iB / srcMax)
@@ -151,7 +151,7 @@ object BitmapConversion {
         // unpacking from ARGB_8888 and packing to RGBA_1010102
         // stored as [3,2,1,0] -> [AAAAAAAA BBBBBBBB GGGGGGGG RRRRRRRR]
         for (i in start..<end step srcBpp) {
-            val (iR, iG, iB, iA) = unpackArgb8888(bytes, i)
+            val [iR, iG, iB, iA] = unpackArgb8888(bytes, i)
 
             // components as floats in destination color space
             var dstSpaceFloats = connector.transform(iR / srcMax, iG / srcMax, iB / srcMax)
@@ -186,7 +186,7 @@ object BitmapConversion {
 
         val indexDivider = srcBpp / dstBpp
         for (i in start..<end step srcBpp) {
-            val (hR, hG, hB, hA) = unpackRgbaf16(bytes, i)
+            val [hR, hG, hB, hA] = unpackRgbaf16(bytes, i)
 
             // components as floats in destination color space
             val dstSpaceFloats = connector.transform(hR.toFloat(), hG.toFloat(), hB.toFloat())
@@ -223,7 +223,7 @@ object BitmapConversion {
         val dstByteBuffer = buildDartRgbaFloat32Buffer(start, end, srcBpp)
 
         for (i in start..<end step srcBpp) {
-            val (hR, hG, hB, hA) = unpackRgbaf16(bytes, i)
+            val [hR, hG, hB, hA] = unpackRgbaf16(bytes, i)
 
             val dstSpaceFloats = connector.transform(hR.toFloat(), hG.toFloat(), hB.toFloat())
             dstByteBuffer.putFloat(dstSpaceFloats[0]) // red
@@ -252,7 +252,7 @@ object BitmapConversion {
         val alphaFactor = dstMax / MAX_2_BITS_FLOAT
 
         for (i in start..<end step srcBpp) {
-            val (iR, iG, iB, iA) = unpackRrba1010102(bytes, i)
+            val [iR, iG, iB, iA] = unpackRrba1010102(bytes, i)
 
             // components as floats in destination color space
             val dstSpaceFloats = connector.transform(iR / srcMax, iG / srcMax, iB / srcMax)
@@ -287,7 +287,7 @@ object BitmapConversion {
         val dstByteBuffer = buildDartRgbaFloat32Buffer(start, end, srcBpp)
 
         for (i in start..<end step srcBpp) {
-            val (iR, iG, iB, iA) = unpackRrba1010102(bytes, i)
+            val [iR, iG, iB, iA] = unpackRrba1010102(bytes, i)
 
             // components as floats in destination color space
             val dstSpaceFloats = connector.transform(iR / srcMax, iG / srcMax, iB / srcMax)
