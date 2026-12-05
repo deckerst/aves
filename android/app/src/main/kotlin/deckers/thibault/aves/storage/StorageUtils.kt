@@ -24,6 +24,7 @@ import deckers.thibault.aves.storage.apis.FilePermissions
 import deckers.thibault.aves.storage.apis.MediaStorePermissions
 import deckers.thibault.aves.storage.apis.SafPermissions
 import deckers.thibault.aves.utils.FileUtils.copyFrom
+import deckers.thibault.aves.utils.FileUtils.getFolderSize
 import deckers.thibault.aves.utils.LogUtils
 import deckers.thibault.aves.utils.UriUtils.isDataScheme
 import deckers.thibault.aves.utils.UriUtils.isFileScheme
@@ -733,7 +734,8 @@ object StorageUtils {
             } catch (ex: PartialTransferException) {
                 val volumePath = getVolumePath(context, path) ?: getPrimaryVolumePath(context)
                 val volumeFreeSpace = getVolumeFreeSpace(volumePath)
-                throw PartialTransferException("${ex.message}, with $volumeFreeSpace free bytes on volume=$volumePath", ex.cause)
+                val tempDirectorySize = getFolderSize(getTempDirectory(context))
+                throw PartialTransferException("${ex.message}, with $volumeFreeSpace free bytes on volume=$volumePath, temp directory size=$tempDirectorySize", ex.cause)
             }
         }
     }
