@@ -262,7 +262,7 @@ object ExifInterfaceHelper {
 
         fillMetadataExtractorDir(exif, metadataExtractorDirs, tags)
 
-        for ((exifInterfaceTag, mapper) in tags) {
+        for ([exifInterfaceTag, mapper] in tags) {
             if (exif.hasAttribute(exifInterfaceTag)) {
                 val value: String? = exif.getAttribute(exifInterfaceTag)
                 if (value != null && !(value == "0" && isNeverNull(exifInterfaceTag))) {
@@ -288,7 +288,7 @@ object ExifInterfaceHelper {
     }
 
     private fun fillMetadataExtractorDir(exif: ExifInterface, metadataExtractorDirs: Map<DirType, Directory>, tags: Map<String, TagMapper?>) {
-        for ((exifInterfaceTag, mapper) in tags) {
+        for ([exifInterfaceTag, mapper] in tags) {
             if (exif.hasAttribute(exifInterfaceTag) && mapper != null) {
                 val value: String? = exif.getAttribute(exifInterfaceTag)
                 if (value != null && (value != "0" || !neverNullTags.contains(exifInterfaceTag))) {

@@ -577,7 +577,7 @@ abstract class ImageProvider {
         isCancelledOp: CancelCheck,
         callback: ImageOpCallback,
     ) {
-        for ((entry, desiredName) in entriesToNewName) {
+        for ([entry, desiredName] in entriesToNewName) {
             val sourceUri = entry.uri
             val sourcePath = entry.path
             val mimeType = entry.mimeType
@@ -919,7 +919,7 @@ abstract class ImageProvider {
         }
         if (exifData.isNotEmpty()) {
             val exifInterface = ExifInterface(editableFile)
-            exifData.entries.forEach { (tag, value) ->
+            exifData.entries.forEach { [tag, value] ->
                 exifInterface.setAttribute(tag, value)
             }
 
@@ -1405,7 +1405,7 @@ abstract class ImageProvider {
             pfd.use {
                 FileOutputStream(it.fileDescriptor).use { outputStream ->
                     outputStream.channel.use { outputChannel ->
-                        edits.forEach { (offset, bytes) ->
+                        edits.forEach { [offset, bytes] ->
                             bytes.inputStream().use { inputStream ->
                                 Channels.newChannel(inputStream).use { inputChannel ->
                                     outputChannel.transferFrom(inputChannel, offset, bytes.size.toLong())

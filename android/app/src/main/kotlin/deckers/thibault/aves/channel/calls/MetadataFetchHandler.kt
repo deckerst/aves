@@ -280,7 +280,7 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
                                 && it !is AviDirectory
                     }.groupBy { dir -> dir.name }
 
-                    for ((baseDirName, sameNameDirs) in dirByName) {
+                    for ([baseDirName, sameNameDirs] in dirByName) {
                         // exclude directories known to be redundant with info derived on the Dart side
                         // they are excluded by name instead of runtime type because excluding `Mp4Directory`
                         // would also exclude derived directories, such as `Mp4UuidBoxDirectory`
@@ -496,7 +496,7 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
             // and only identify at most one
         } else if (isIsoBMFFImage(mimeType)) {
             try {
-                Mp4ParserHelper.getSamsungSefd(context, contentAddress.uri)?.let { (_, bytes) ->
+                Mp4ParserHelper.getSamsungSefd(context, contentAddress.uri)?.let { [_, bytes] ->
                     metadataMap[Mp4ParserHelper.SAMSUNG_MAKERNOTE_BOX_TYPE] = hashMapOf(
                         "Size" to bytes.size.toString(),
                     )
@@ -517,7 +517,7 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
         val dirMap = HashMap<String, String>()
         val retriever = StorageUtils.openMetadataRetriever(context, contentAddress) ?: return dirMap
         try {
-            for ((code, name) in MediaMetadataRetrieverHelper.allKeys) {
+            for ([code, name] in MediaMetadataRetrieverHelper.allKeys) {
                 retriever.getSafeDescription(code) { dirMap[name] = it }
             }
             if (retriever.embeddedPicture != null) {

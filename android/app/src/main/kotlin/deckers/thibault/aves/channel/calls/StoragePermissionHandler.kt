@@ -38,7 +38,7 @@ class StoragePermissionHandler(private val context: Context) : MethodCallHandler
 
         dirPaths = dirPaths.map(::ensureTrailingSeparator).toList()
         val apisByPathSegments = PermissionManager.getStorageEditionApis(context, dirPaths, insertion)
-        result.success(apisByPathSegments.map { (pathSegments, apis) ->
+        result.success(apisByPathSegments.map { [pathSegments, apis] ->
             hashMapOf(
                 "dir" to pathSegments.toMap(),
                 "apis" to apis.map { api -> api.toKey() }.toList(),

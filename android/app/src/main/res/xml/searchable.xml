@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- `@string/search_provider` is defined during variant build -->
+<!--suppress AndroidDomInspection -->
 <searchable xmlns:android="http://schemas.android.com/apk/res/android"
     android:includeInGlobalSearch="true"
     android:label="@string/app_name"
