@@ -1118,6 +1118,8 @@ abstract class ImageProvider {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && isMimeTypeSupported(mimeType)) {
             // `ImageDecoder` auto closes the source
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(file))
+        } else if (getFileSize(file.path) == 0L) {
+            throw Exception("empty file")
         }
     }
 
@@ -1199,7 +1201,7 @@ abstract class ImageProvider {
             val sourceContentSize = context.queryContentPropValue(contentAddress.uri, contentAddress.mimeType, OpenableColumns.SIZE)
             val sourceFileSize = contentAddress.path?.let { File(it) }?.let { if (it.exists()) it.length() else null }
             val editableFileSize = editableFile.let { if (it.exists()) it.length() else null }
-            callback.onFailure(UndecodableCopyException("failed to decode editable file before editing (sourceContentSize=$sourceContentSize, sourceFileSize=$sourceFileSize, editableFileSize=$editableFileSize)", ex))
+            callback.onFailure(UndecodableCopyException("failed to decode editable file before editing (sourceContentSize=$sourceContentSize, sourceFileSize=$sourceFileSize, editableFileSize=$editableFileSize, trailerVideoSize=$trailerVideoSize)", ex))
             return false
         }
 
@@ -1440,9 +1442,19 @@ abstract class ImageProvider {
         editCoreXmp: ((xmp: String) -> String)? = null,
     ): Boolean {
         val mimeType = contentAddress.mimeType
+        val uri = contentAddress.uri
 
         if (!canEditXmp(mimeType)) {
             callback.onFailure(UnsupportedOperationException("unsupported mimeType=$mimeType"))
+            return false
+        }
+
+        try {
+            // ensure content is decodable before editing
+            ensureDecodable(mimeType, context, uri)
+        } catch (ex: Exception) {
+            val fileExists = contentAddress.path?.let { File(it).exists() } ?: false
+            callback.onFailure(UndecodableContentException("failed to decode content before editing (exists at uri=${contentExists(context, uri)}, at path=$fileExists)", ex))
             return false
         }
 
@@ -1478,12 +1490,10 @@ abstract class ImageProvider {
         }
         val editedContentAddress = ContentAddress(mimeType = mimeType, uri = Uri.fromFile(editableFile), path = editableFile.path, pageId = null)
 
-        val editedFileSize = getFileSize(editableFile.path)
-        if (editedFileSize == 0L) {
-            callback.onFailure(Exception("editing XMP yielded an empty file"))
-            return false
-        }
+        // ensure file is decodable after editing
+        ensureDecodable(mimeType, editableFile)
 
+        val editedFileSize = getFileSize(editableFile.path)
         val sourceMetadataErrors = getMetadataErrors(context, contentAddress, sizeBytes = editedFileSize)
         val editedMetadataErrors = getMetadataErrors(context, editedContentAddress, sizeBytes = editedFileSize)
         if (editedMetadataErrors.subtract(sourceMetadataErrors).isNotEmpty()) {

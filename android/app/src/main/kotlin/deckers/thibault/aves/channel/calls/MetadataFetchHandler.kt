@@ -1447,14 +1447,11 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
                     }
                 }
             } catch (ex: Exception) {
-                result.error("getXmp-exception", "failed to read XMP for $contentAddress", ex.stackTraceToString())
-                return
+                Log.w(LOG_TAG, "failed to read XMP by metadata-extractor for $contentAddress", ex)
             } catch (ex: NoClassDefFoundError) {
-                result.error("getXmp-noclass", "failed to read XMP for $contentAddress", ex.stackTraceToString())
-                return
+                Log.w(LOG_TAG, "failed to read XMP by metadata-extractor for $contentAddress", ex)
             } catch (ex: AssertionError) {
-                result.error("getXmp-assert", "failed to read XMP for $contentAddress", ex.stackTraceToString())
-                return
+                Log.w(LOG_TAG, "failed to read XMP by metadata-extractor for $contentAddress", ex)
             }
         }
 
