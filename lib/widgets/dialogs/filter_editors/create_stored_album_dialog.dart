@@ -13,10 +13,8 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class CreateStoredAlbumDialog extends StatefulWidget {
+class const CreateStoredAlbumDialog({super.key}) extends StatefulWidget {
   static const routeName = '/dialog/create_stored_album';
-
-  const new({super.key});
 
   @override
   State<CreateStoredAlbumDialog> createState() => _CreateStoredAlbumDialogState();
@@ -161,13 +159,14 @@ class _CreateStoredAlbumDialogState extends State<CreateStoredAlbumDialog> {
   }
 
   Future<String?> _buildAlbumPath() async {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) return null;
+    final newNameSegments = _nameController.text.split(pContext.separator).map((v) => v.trim()).toList();
+    if (newNameSegments.any((v) => v.isEmpty || v.startsWith('.'))) return null;
+    final newName = newNameSegments.join(pContext.separator);
 
     final volumePath = _selectedVolume?.path;
     if (volumePath == null) return null;
 
-    final candidatePath = pContext.join(volumePath, AndroidFileUtils.standardDirPictures, name);
+    final candidatePath = pContext.join(volumePath, AndroidFileUtils.standardDirPictures, newName);
 
     // uses resolved directory name case if it exists
     var resolvedPath = volumePath;

@@ -4,6 +4,7 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/model/vaults/details.dart';
 import 'package:aves/model/vaults/vaults.dart';
+import 'package:aves/services/common/services.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/action_mixins/vault_aware.dart';
@@ -44,8 +45,6 @@ class _EditVaultDialogState extends State<EditVaultDialog> with FeedbackMixin, V
   ];
 
   VaultDetails? get initialDetails => widget.initialDetails;
-
-  String get newName => _nameController.text;
 
   @override
   void initState() {
@@ -162,11 +161,14 @@ class _EditVaultDialogState extends State<EditVaultDialog> with FeedbackMixin, V
   // after the user is done with the dialog
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
 
+  String _getNewName() => _nameController.text.trim();
+
   Future<void> _validate() async {
-    final notEmpty = newName.isNotEmpty;
-    final exists = notEmpty && vaults.all.map((v) => v.name).contains(newName) && newName != initialDetails?.name;
+    final newName = _getNewName();
+    final validName = newName.isNotEmpty && !newName.contains(pContext.separator) && !newName.startsWith('.');
+    final exists = validName && vaults.all.map((v) => v.name).contains(newName) && newName != initialDetails?.name;
     _existsNotifier.value = exists;
-    _isValidNotifier.value = notEmpty && !exists;
+    _isValidNotifier.value = validName && !exists;
   }
 
   Future<void> _submit(BuildContext context) async {
@@ -175,7 +177,7 @@ class _EditVaultDialogState extends State<EditVaultDialog> with FeedbackMixin, V
     _unfocus();
 
     final details = VaultDetails(
-      name: newName,
+      name: _getNewName(),
       autoLockScreenOff: _autoLockScreenOff,
       useBin: _useBin,
       lockType: _lockType,
