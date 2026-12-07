@@ -71,7 +71,7 @@ class MetadataEditHandler(private val context: Context) : MethodCallHandler {
         val path = entryMap["path"] as String?
         val sizeBytes = (entryMap["sizeBytes"] as Number?)?.toLong()
         if (uri == null || path == null || mimeType == null || sizeBytes == null) {
-            result.error("editOrientation-args", "failed because entry fields are missing", null)
+            result.error("editOrientation-args", "failed because entry fields are missing, with entryMap=$entryMap", null)
             return
         }
 
@@ -111,7 +111,7 @@ class MetadataEditHandler(private val context: Context) : MethodCallHandler {
         val path = entryMap["path"] as String?
         val sizeBytes = (entryMap["sizeBytes"] as Number?)?.toLong()
         if (uri == null || path == null || mimeType == null || sizeBytes == null) {
-            result.error("editExifDate-args", "failed because entry fields are missing", null)
+            result.error("editExifDate-args", "failed because entry fields are missing, with entryMap=$entryMap", null)
             return
         }
 
@@ -152,7 +152,7 @@ class MetadataEditHandler(private val context: Context) : MethodCallHandler {
         val path = entryMap["path"] as String?
         val sizeBytes = (entryMap["sizeBytes"] as Number?)?.toLong()
         if (uri == null || path == null || mimeType == null || sizeBytes == null) {
-            result.error("editMetadata-args", "failed because entry fields are missing", null)
+            result.error("editMetadata-args", "failed because entry fields are missing, with entryMap=$entryMap", null)
             return
         }
 
@@ -189,7 +189,7 @@ class MetadataEditHandler(private val context: Context) : MethodCallHandler {
         val path = entryMap["path"] as String?
         val sizeBytes = (entryMap["sizeBytes"] as Number?)?.toLong()
         if (uri == null || path == null || mimeType == null || sizeBytes == null) {
-            result.error("removeTrailerVideo-args", "failed because entry fields are missing", null)
+            result.error("removeTrailerVideo-args", "failed because entry fields are missing, with entryMap=$entryMap", null)
             return
         }
 
@@ -225,7 +225,7 @@ class MetadataEditHandler(private val context: Context) : MethodCallHandler {
         val path = entryMap["path"] as String?
         val sizeBytes = (entryMap["sizeBytes"] as Number?)?.toLong()
         if (uri == null || path == null || mimeType == null || sizeBytes == null) {
-            result.error("removeTypes-args", "failed because entry fields are missing", null)
+            result.error("removeTypes-args", "failed because entry fields are missing, with entryMap=$entryMap", null)
             return
         }
 
