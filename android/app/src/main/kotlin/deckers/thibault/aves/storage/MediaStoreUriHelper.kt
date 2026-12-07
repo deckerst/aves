@@ -67,7 +67,9 @@ object MediaStoreUriHelper {
 
         // specify storage volume
         val path = contentAddress.path ?: throw IllegalArgumentException("null path for $contentAddress")
-        val volumePath = StorageUtils.getVolumePath(context, path) ?: throw Exception("failed to find volume for path=$path")
+        val volumePath = StorageUtils.getVolumePath(context, path)
+        volumePath ?: throw Exception("failed to find volume for path=$path, volumes=[${StorageUtils.getVolumePaths(context).joinToString(", ")}]")
+
         val rootContentUri = getOutputRootContentUriOnVolume(context, contentAddress.mimeType, volumePath)
         val contentId = tryParseId(uri)
         if (rootContentUri != null && contentId != null) {
