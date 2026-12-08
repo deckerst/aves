@@ -35,12 +35,14 @@ import 'package:aves/widgets/common/providers/filter_group_provider.dart';
 import 'package:aves/widgets/common/providers/tile_extent_controller_provider.dart';
 import 'package:aves/widgets/common/thumbnail/image.dart';
 import 'package:aves/widgets/common/tile_extent_controller.dart';
+import 'package:aves/widgets/filter_grids/common/action_delegates/chip_set.dart';
 import 'package:aves/widgets/filter_grids/common/covered_filter_chip.dart';
 import 'package:aves/widgets/filter_grids/common/draggable_thumb_label.dart';
 import 'package:aves/widgets/filter_grids/common/filter_tile.dart';
 import 'package:aves/widgets/filter_grids/common/list_details_theme.dart';
 import 'package:aves/widgets/filter_grids/common/section_keys.dart';
 import 'package:aves/widgets/filter_grids/common/section_layout.dart';
+import 'package:aves/widgets/filter_grids/common/selection_bar.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
 import 'package:aves/widgets/navigation/nav_bar/nav_bar.dart';
 import 'package:aves/widgets/navigation/tv_rail.dart';
@@ -52,8 +54,9 @@ import 'package:provider/provider.dart';
 
 typedef QueryTest<T extends CollectionFilter> = List<FilterGridItem<T>> Function(BuildContext context, List<FilterGridItem<T>> filters, String query);
 
-class FilterGridPage<T extends CollectionFilter> extends StatelessWidget {
+class FilterGridPage<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>> extends StatelessWidget {
   final String? settingsRouteKey;
+  final CSAD actionDelegate;
   final Widget appBar;
   final ValueNotifier<double> appBarHeightNotifier;
   final ScrollController scrollController;
@@ -70,6 +73,7 @@ class FilterGridPage<T extends CollectionFilter> extends StatelessWidget {
   new({
     super.key,
     this.settingsRouteKey,
+    required this.actionDelegate,
     required this.appBar,
     required this.appBarHeightNotifier,
     required this.scrollController,
@@ -86,10 +90,53 @@ class FilterGridPage<T extends CollectionFilter> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final useTvLayout = settings.useTvLayout;
+    return settings.useTvLayout ? _buildTelevisionPage(context) : _buildMobilePage(context);
+  }
+
+  Widget _buildTelevisionPage(BuildContext context) {
+    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+    return AvesScaffold(
+      body: canNavigate
+          ? Row(
+              children: [
+                TvRail(
+                  controller: context.read<TvRailController>(),
+                ),
+                Expanded(child: _buildBody(context)),
+              ],
+            )
+          : DirectionalSafeArea(
+              top: false,
+              end: false,
+              bottom: false,
+              child: _buildBody(context),
+            ),
+      resizeToAvoidBottomInset: false,
+      extendBody: true,
+    );
+  }
+
+  Widget _buildMobilePage(BuildContext context) {
+    return NotificationListener<DraggableScrollbarNotification>(
+      onNotification: (notification) {
+        _draggableScrollBarEventStreamController.add(notification.event);
+        return false;
+      },
+      child: AvesScaffold(
+        body: _buildBody(context),
+        floatingActionButton: floatingActionButton,
+        drawer: _buildDrawer(context),
+        bottomNavigationBar: _buildBottomBar(context),
+        resizeToAvoidBottomInset: false,
+        extendBody: true,
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final body = GestureAreaProtectorStack(
       child: DirectionalSafeArea(
-        start: !useTvLayout,
+        start: !settings.useTvLayout,
         top: false,
         bottom: false,
         child: ValueListenableBuilder<double>(
@@ -115,88 +162,61 @@ class FilterGridPage<T extends CollectionFilter> extends StatelessWidget {
         ),
       ),
     );
+    return body;
+  }
 
-    if (useTvLayout) {
-      final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-      return AvesScaffold(
-        body: canNavigate
-            ? Row(
-                children: [
-                  TvRail(
-                    controller: context.read<TvRailController>(),
-                  ),
-                  Expanded(child: body),
-                ],
-              )
-            : DirectionalSafeArea(
-                top: false,
-                end: false,
-                bottom: false,
-                child: body,
-              ),
-        resizeToAvoidBottomInset: false,
-        extendBody: true,
+  Widget? _buildDrawer(BuildContext context) {
+    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+    return canNavigate ? const AppDrawer() : null;
+  }
+
+  Widget? _buildBottomBar(BuildContext context) {
+    final isSelecting = context.select<Selection<FilterGridItem<T>>?, bool>((v) => v?.isSelecting ?? false);
+    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+    final enableBottomNavigationBar = context.select<Settings, bool>((s) => s.enableBottomNavigationBar);
+
+    final showBottomSelectionBar = isSelecting && !settings.useTvLayout;
+    final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
+
+    Widget? bottomBar;
+    if (showBottomSelectionBar) {
+      bottomBar = FilterGridSelectionBar<T, CSAD>(
+        actionDelegate: actionDelegate,
+      );
+    } else if (showBottomNavigationBar) {
+      bottomBar = AppBottomNavBar(
+        events: _draggableScrollBarEventStreamController.stream,
       );
     } else {
-      return Selector<Settings, bool>(
-        selector: (context, s) => s.enableBottomNavigationBar,
-        builder: (context, enableBottomNavigationBar, child) {
-          final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-          final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
-
-          return NotificationListener<DraggableScrollbarNotification>(
-            onNotification: (notification) {
-              _draggableScrollBarEventStreamController.add(notification.event);
-              return false;
-            },
-            child: AvesScaffold(
-              body: body,
-              floatingActionButton: floatingActionButton,
-              drawer: canNavigate ? const AppDrawer() : null,
-              bottomNavigationBar: showBottomNavigationBar
-                  ? AppBottomNavBar(
-                      events: _draggableScrollBarEventStreamController.stream,
-                    )
-                  : null,
-              resizeToAvoidBottomInset: false,
-              extendBody: true,
-            ),
-          );
-        },
-      );
+      // dummy widget so that `AnimatedSwitcher` takes no space,
+      // and FAB is displayed at the bottom as expected
+      bottomBar = const SizedBox();
     }
+
+    return AnimatedSwitcher(
+      duration: context.select<DurationsData, Duration>((v) => v.iconAnimation),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: bottomBar,
+    );
   }
 }
 
-class _FilterGrid<T extends CollectionFilter> extends StatefulWidget {
-  final String? settingsRouteKey;
-  final Widget appBar;
-  final double appBarHeight;
-  final ScrollController scrollController;
-  final Map<ChipSectionKey, List<FilterGridItem<T>>> sections;
-  final Set<T> newFilters;
-  final SortFactor sortFactor;
-  final bool showHeaders, selectable;
-  final Widget Function() emptyBuilder;
-  final HeroType heroType;
-  final FilterTileTapCallback<T> onTileTap;
-
-  const new({
-    super.key,
-    required this.settingsRouteKey,
-    required this.appBar,
-    required this.appBarHeight,
-    required this.scrollController,
-    required this.sections,
-    required this.newFilters,
-    required this.sortFactor,
-    required this.showHeaders,
-    required this.selectable,
-    required this.emptyBuilder,
-    required this.heroType,
-    required this.onTileTap,
-  });
-
+class const _FilterGrid<T extends CollectionFilter>({
+  super.key,
+  required final String? settingsRouteKey,
+  required final Widget appBar,
+  required final double appBarHeight,
+  required final ScrollController scrollController,
+  required final Map<ChipSectionKey, List<FilterGridItem<T>>> sections,
+  required final Set<T> newFilters,
+  required final SortFactor sortFactor,
+  required final bool showHeaders,
+  required final bool selectable,
+  required final Widget Function() emptyBuilder,
+  required final HeroType heroType,
+  required final FilterTileTapCallback<T> onTileTap,
+}) extends StatefulWidget {
   @override
   State<_FilterGrid<T>> createState() => _FilterGridState<T>();
 }
@@ -256,33 +276,20 @@ class _FilterGridState<T extends CollectionFilter> extends State<_FilterGrid<T>>
   }
 }
 
-class _FilterGridContent<T extends CollectionFilter> extends StatefulWidget {
-  final Widget appBar;
-  final double appBarHeight;
-  final ScrollController scrollController;
-  final Map<ChipSectionKey, List<FilterGridItem<T>>> sections;
-  final Set<T> newFilters;
-  final SortFactor sortFactor;
-  final bool showHeaders, selectable;
-  final Widget Function() emptyBuilder;
-  final HeroType heroType;
-  final FilterTileTapCallback<T> onTileTap;
-
-  const new({
-    super.key,
-    required this.appBar,
-    required this.appBarHeight,
-    required this.scrollController,
-    required this.sections,
-    required this.newFilters,
-    required this.sortFactor,
-    required this.showHeaders,
-    required this.selectable,
-    required this.emptyBuilder,
-    required this.heroType,
-    required this.onTileTap,
-  });
-
+class const _FilterGridContent<T extends CollectionFilter>({
+  super.key,
+  required final Widget appBar,
+  required final double appBarHeight,
+  required final ScrollController scrollController,
+  required final Map<ChipSectionKey, List<FilterGridItem<T>>> sections,
+  required final Set<T> newFilters,
+  required final SortFactor sortFactor,
+  required final bool showHeaders,
+  required final bool selectable,
+  required final Widget Function() emptyBuilder,
+  required final HeroType heroType,
+  required final FilterTileTapCallback<T> onTileTap,
+}) extends StatefulWidget {
   @override
   State<_FilterGridContent<T>> createState() => _FilterGridContentState<T>();
 }
@@ -459,29 +466,17 @@ class _FilterGridContentState<T extends CollectionFilter> extends State<_FilterG
   }
 }
 
-class _FilterSectionedContent<T extends CollectionFilter> extends StatefulWidget {
-  final Widget appBar;
-  final ValueNotifier<double> appBarHeightNotifier;
-  final Map<ChipSectionKey, List<FilterGridItem<T>>> visibleSections;
-  final SortFactor sortFactor;
-  final bool selectable;
-  final Widget Function() emptyBuilder;
-  final String? Function(BuildContext context, T filter) bannerBuilder;
-  final ScrollController scrollController;
-  final TileLayout tileLayout;
-
-  const new({
-    required this.appBar,
-    required this.appBarHeightNotifier,
-    required this.visibleSections,
-    required this.sortFactor,
-    required this.selectable,
-    required this.emptyBuilder,
-    required this.bannerBuilder,
-    required this.scrollController,
-    required this.tileLayout,
-  });
-
+class const _FilterSectionedContent<T extends CollectionFilter>({
+  required final Widget appBar,
+  required final ValueNotifier<double> appBarHeightNotifier,
+  required final Map<ChipSectionKey, List<FilterGridItem<T>>> visibleSections,
+  required final SortFactor sortFactor,
+  required final bool selectable,
+  required final Widget Function() emptyBuilder,
+  required final String? Function(BuildContext context, T filter) bannerBuilder,
+  required final ScrollController scrollController,
+  required final TileLayout tileLayout,
+}) extends StatefulWidget {
   @override
   State<_FilterSectionedContent<T>> createState() => _FilterSectionedContentState<T>();
 }
@@ -604,21 +599,13 @@ class _FilterSectionedContentState<T extends CollectionFilter> extends State<_Fi
   void _scrollToTop() => widget.scrollController.jumpTo(0);
 }
 
-class _FilterScaler<T extends CollectionFilter> extends StatelessWidget {
-  final GlobalKey scrollableKey;
-  final ValueNotifier<double> appBarHeightNotifier;
-  final TileLayout tileLayout;
-  final String? Function(BuildContext context, T filter) bannerBuilder;
-  final Widget child;
-
-  const new({
-    required this.scrollableKey,
-    required this.appBarHeightNotifier,
-    required this.tileLayout,
-    required this.bannerBuilder,
-    required this.child,
-  });
-
+class const _FilterScaler<T extends CollectionFilter>({
+  required final GlobalKey scrollableKey,
+  required final ValueNotifier<double> appBarHeightNotifier,
+  required final TileLayout tileLayout,
+  required final String? Function(BuildContext context, T filter) bannerBuilder,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);
@@ -668,23 +655,14 @@ class _FilterScaler<T extends CollectionFilter> extends StatelessWidget {
   }
 }
 
-class _FilterScrollView<T extends CollectionFilter> extends StatelessWidget {
-  final GlobalKey scrollableKey;
-  final Widget appBar;
-  final ValueNotifier<double> appBarHeightNotifier;
-  final SortFactor sortFactor;
-  final Widget Function() emptyBuilder;
-  final ScrollController scrollController;
-
-  const new({
-    required this.scrollableKey,
-    required this.appBar,
-    required this.appBarHeightNotifier,
-    required this.sortFactor,
-    required this.emptyBuilder,
-    required this.scrollController,
-  });
-
+class const _FilterScrollView<T extends CollectionFilter>({
+  required final GlobalKey scrollableKey,
+  required final Widget appBar,
+  required final ValueNotifier<double> appBarHeightNotifier,
+  required final SortFactor sortFactor,
+  required final Widget Function() emptyBuilder,
+  required final ScrollController scrollController,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scrollView = _buildScrollView(context);

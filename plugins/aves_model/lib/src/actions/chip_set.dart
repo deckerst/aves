@@ -5,7 +5,7 @@ enum ChipSetAction {
   selectAll,
   selectNone,
   // browsing
-  search,
+  searchCollection,
   toggleTitleSearch,
   createGroup,
   createAlbum,
@@ -31,7 +31,7 @@ enum ChipSetAction {
 }
 
 class ChipSetActions {
-  static const general = <ChipSetAction>[
+  static const appBarGeneral = <ChipSetAction>[
     .changeLayout,
     .select,
     .selectAll,
@@ -39,36 +39,64 @@ class ChipSetActions {
   ];
 
   // `null` items are converted to dividers
-  static const browsing = <ChipSetAction?>[
-    .search,
+  static const appBarItemBrowsing = <ChipSetAction?>[
     .toggleTitleSearch,
+    .searchCollection,
     null,
+    ..._contextBrowsing,
+    null,
+    ..._filterCreation,
+  ];
+
+  // `null` items are converted to dividers
+  static const appBarTvItemSelecting = <ChipSetAction?>[
+    .showCollection,
+    .showCountryStates,
+    .setCover,
+    .pin,
+    .unpin,
+    .hide,
+    null,
+    ..._contextBrowsing,
+  ];
+
+  // `null` items are converted to dividers
+  static const bottomBarSelecting = <ChipSetAction?>[
+    .showCollection,
+    .showCountryStates,
+    .setCover,
+    .pin,
+    .unpin,
+    .group,
+    .hide,
+    null,
+    .delete,
+    .remove,
+    .rename,
+    null,
+    .configureVault,
+    .lockVault,
+  ];
+
+  static const _contextBrowsing = <ChipSetAction>[
     .map,
     .slideshow,
     .stats,
-    null,
+  ];
+
+  static const _filterCreation = <ChipSetAction>[
     .createAlbum,
     .createVault,
   ];
 
-  // `null` items are converted to dividers
-  static const selection = <ChipSetAction?>[
+  static const browsingQuickActions = <ChipSetAction>[
+    .searchCollection,
+  ];
+
+  static const selectionQuickActions = <ChipSetAction>[
     .setCover,
     .pin,
     .unpin,
-    .delete,
-    .remove,
-    .rename,
-    .showCountryStates,
-    .hide,
-    .group,
-    null,
     .showCollection,
-    .map,
-    .slideshow,
-    .stats,
-    null,
-    .configureVault,
-    .lockVault,
   ];
 }

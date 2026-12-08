@@ -61,17 +61,7 @@ class EntrySetActions {
     ..._contextBrowsing,
     null,
     ..._filterExport,
-    null,
     .emptyBin,
-  ];
-
-  // `null` items are converted to dividers
-  static const appBarMobileItemSelecting = <EntrySetAction?>[
-    .toggleLayoutBar,
-    .toggleTitleSearch,
-    .searchCollection,
-    null,
-    ..._contextBrowsing,
   ];
 
   // `null` items are converted to dividers

@@ -38,26 +38,16 @@ typedef ActionsBuilder<T extends CollectionFilter, CSAD extends ChipSetActionDel
   CSAD actionDelegate,
 );
 
-class FilterGridAppBar<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>> extends StatefulWidget {
-  final CollectionSource source;
-  final String title;
-  final CSAD actionDelegate;
-  final ActionsBuilder<T, CSAD>? actionsBuilder;
-  final ValueNotifier<double> appBarHeightNotifier;
-  final ScrollController scrollController;
-  final void Function(BuildContext context, T filter)? onGroupCrumbTap;
-
-  const new({
-    super.key,
-    required this.source,
-    required this.title,
-    required this.actionDelegate,
-    this.actionsBuilder,
-    required this.appBarHeightNotifier,
-    required this.scrollController,
-    required this.onGroupCrumbTap,
-  });
-
+class const FilterGridAppBar<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>>({
+  super.key,
+  required final CollectionSource source,
+  required final String title,
+  required final CSAD actionDelegate,
+  final ActionsBuilder<T, CSAD>? actionsBuilder,
+  required final ValueNotifier<double> appBarHeightNotifier,
+  required final ScrollController scrollController,
+  required final void Function(BuildContext context, T filter)? onGroupCrumbTap,
+}) extends StatefulWidget {
   @override
   State<FilterGridAppBar<T, CSAD>> createState() => _FilterGridAppBarState<T, CSAD>();
 
@@ -90,15 +80,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
 
   CollectionSource get source => widget.source;
 
-  static const browsingQuickActions = <ChipSetAction>[
-    .search,
-  ];
-
-  static const selectionQuickActions = <ChipSetAction>[
-    .setCover,
-    .pin,
-    .unpin,
-  ];
+  static const double _mobileActionRowPadding = 4;
 
   @override
   void initState() {
@@ -362,8 +344,8 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
     final isSelecting = selection.isSelecting;
 
     return [
-      ...ChipSetActions.general,
-      ...isSelecting ? ChipSetActions.selection : ChipSetActions.browsing,
+      ...ChipSetActions.appBarGeneral,
+      ...isSelecting ? ChipSetActions.appBarTvItemSelecting : ChipSetActions.appBarItemBrowsing,
     ].nonNulls.where(isVisible).map((action) {
       final enabled = canApply(action);
       return CaptionedButton(
@@ -375,7 +357,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
           focusNode: focusNode,
         ),
         captionText: _buildButtonCaption(context, action, enabled: enabled),
-        onPressed: enabled ? () => _onActionSelected(context, action, actionDelegate) : null,
+        onPressed: enabled ? () => actionDelegate.onActionSelected(context, action) : null,
       );
     }).toList();
   }
@@ -387,59 +369,69 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
     required bool Function(ChipSetAction action) canApply,
     required CSAD actionDelegate,
   }) {
-    final isSelecting = selection.isSelecting;
+    const preferredQuickActions = ChipSetActions.browsingQuickActions;
+    final displayedQuickActions = preferredQuickActions.where(isVisible).toList();
 
-    final quickActionButtons = (isSelecting ? selectionQuickActions : browsingQuickActions)
-        .where(isVisible)
-        .map(
-          (action) => _buildButtonIcon(context, actionDelegate, action, enabled: canApply(action)),
-        );
+    bool showInMenu(ChipSetAction? v) => v == null || (isVisible(v) && !displayedQuickActions.contains(v));
 
     final animations = context.select<Settings, AccessibilityAnimations>((v) => v.accessibilityAnimations);
-    return [
-      ...quickActionButtons,
-      PopupMenuButton<ChipSetAction>(
-        itemBuilder: (context) {
-          final generalMenuItems = ChipSetActions.general
-              .where(isVisible)
-              .map(
-                (action) => FilterGridAppBar.toMenuItem(context, action, enabled: canApply(action)),
-              );
+    final overflowButton = PopupMenuButton<ChipSetAction>(
+      itemBuilder: (context) {
+        final generalMenuItems = ChipSetActions.appBarGeneral
+            .where(isVisible)
+            .map(
+              (action) => FilterGridAppBar.toMenuItem(context, action, enabled: canApply(action)),
+            );
 
-          final browsingMenuActions = ChipSetActions.browsing.where((v) => !browsingQuickActions.contains(v));
-          final selectionMenuActions = ChipSetActions.selection.where((v) => !selectionQuickActions.contains(v));
-          final contextualMenuActions = (isSelecting ? selectionMenuActions : browsingMenuActions).where((v) => v == null || isVisible(v)).fold(<ChipSetAction?>[], (prev, v) {
-            if (v == null && (prev.isEmpty || prev.last == null)) return prev;
-            return [...prev, v];
-          });
-          if (contextualMenuActions.isNotEmpty && contextualMenuActions.last == null) {
-            contextualMenuActions.removeLast();
-          }
+        final contextualMenuActions = ChipSetActions.appBarItemBrowsing.where(showInMenu).fold(<ChipSetAction?>[], (prev, v) {
+          if (v == null && (prev.isEmpty || prev.last == null)) return prev;
+          return [...prev, v];
+        });
+        if (contextualMenuActions.isNotEmpty && contextualMenuActions.last == null) {
+          contextualMenuActions.removeLast();
+        }
 
-          return [
-            ...generalMenuItems,
-            if (contextualMenuActions.isNotEmpty) ...[
-              const PopupMenuDivider(),
-              ...contextualMenuActions.map(
-                (action) {
-                  if (action == null) return const PopupMenuDivider();
-                  return FilterGridAppBar.toMenuItem(context, action, enabled: canApply(action));
-                },
-              ),
-            ],
-          ];
-        },
-        onSelected: (action) async {
-          // remove focus, if any, to prevent the keyboard from showing up
-          // after the user is done with the popup menu
-          FocusManager.instance.primaryFocus?.unfocus();
+        return [
+          ...generalMenuItems,
+          if (contextualMenuActions.isNotEmpty) ...[
+            const PopupMenuDivider(),
+            ...contextualMenuActions.map(
+              (action) {
+                if (action == null) return const PopupMenuDivider();
+                return FilterGridAppBar.toMenuItem(context, action, enabled: canApply(action));
+              },
+            ),
+          ],
+        ];
+      },
+      onSelected: (action) async {
+        // remove focus, if any, to prevent the keyboard from showing up
+        // after the user is done with the popup menu
+        FocusManager.instance.primaryFocus?.unfocus();
 
-          // wait for the popup menu to hide before proceeding with the action
-          await Future.pause(animations.popUpAnimationDelay * timeDilation);
-          _onActionSelected(context, action, actionDelegate);
-        },
-        popUpAnimationStyle: animations.popUpAnimationStyle,
+        // wait for the popup menu to hide before proceeding with the action
+        await Future.pause(animations.popUpAnimationDelay * timeDilation);
+        actionDelegate.onActionSelected(context, action);
+      },
+      popUpAnimationStyle: animations.popUpAnimationStyle,
+    );
+
+    final buttons = [
+      ...displayedQuickActions.map(
+        (action) => _buildButtonIcon(
+          context,
+          actionDelegate,
+          action,
+          enabled: canApply(action),
+        ),
       ),
+      overflowButton,
+    ];
+
+    return [
+      const SizedBox(width: _mobileActionRowPadding),
+      ...buttons,
+      const SizedBox(width: _mobileActionRowPadding),
     ];
   }
 
@@ -450,7 +442,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
     required bool enabled,
     FocusNode? focusNode,
   }) {
-    final onPressed = enabled ? () => _onActionSelected(context, action, actionDelegate) : null;
+    final onPressed = enabled ? () => actionDelegate.onActionSelected(context, action) : null;
     switch (action) {
       case .toggleTitleSearch:
         // `Query` may not be available during hero
@@ -517,10 +509,6 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
   void _updateAppBarHeight() {
     if (!mounted) return;
     widget.appBarHeightNotifier.value = AvesAppBar.appBarHeightForContentHeight(_getAppBarContentHeight(context));
-  }
-
-  void _onActionSelected(BuildContext context, ChipSetAction action, ChipSetActionDelegate<T> actionDelegate) {
-    actionDelegate.onActionSelected(context, action);
   }
 
   void _goToSearch() {

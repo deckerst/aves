@@ -23,28 +23,17 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class FilterNavigationPage<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>> extends StatefulWidget {
-  final CollectionSource source;
-  final String title;
-  final SortFactor sortFactor;
-  final bool showHeaders;
-  final CSAD actionDelegate;
-  final Map<ChipSectionKey, List<FilterGridItem<T>>> filterSections;
-  final Set<T>? newFilters;
-  final Widget Function() emptyBuilder;
-
-  const new({
-    super.key,
-    required this.source,
-    required this.title,
-    required this.sortFactor,
-    this.showHeaders = false,
-    required this.actionDelegate,
-    required this.filterSections,
-    this.newFilters,
-    required this.emptyBuilder,
-  });
-
+class const FilterNavigationPage<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>>({
+  super.key,
+  required final CollectionSource source,
+  required final String title,
+  required final SortFactor sortFactor,
+  final bool showHeaders = false,
+  required final CSAD actionDelegate,
+  required final Map<ChipSectionKey, List<FilterGridItem<T>>> filterSections,
+  final Set<T>? newFilters,
+  required final Widget Function() emptyBuilder,
+}) extends StatefulWidget {
   @override
   State<FilterNavigationPage<T, CSAD>> createState() => _FilterNavigationPageState<T, CSAD>();
 
@@ -146,7 +135,8 @@ class _FilterNavigationPageState<T extends CollectionFilter, CSAD extends ChipSe
           final scrollController = PrimaryScrollController.of(context);
           return QueryProvider(
             startEnabled: settings.getShowTitleQuery(context.currentRouteName!),
-            child: FilterGridPage<T>(
+            child: FilterGridPage<T, CSAD>(
+              actionDelegate: widget.actionDelegate,
               appBar: FilterGridAppBar<T, CSAD>(
                 source: widget.source,
                 title: widget.title,

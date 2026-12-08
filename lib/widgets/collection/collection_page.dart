@@ -217,6 +217,10 @@ class _CollectionPageState extends State<CollectionPage> {
         events: _draggableScrollBarEventStreamController.stream,
         currentCollection: _collection,
       );
+    } else {
+      // dummy widget so that `AnimatedSwitcher` takes no space,
+      // and FAB is displayed at the bottom as expected
+      bottomBar = const SizedBox();
     }
 
     return AnimatedSwitcher(

@@ -134,15 +134,17 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
                     final groupUri = context.watch<FilterGroupNotifier>().value;
                     final gridItems = AlbumListPage.getGridItems(context, source, albumChipTypes, groupUri);
                     final scrollController = PrimaryScrollController.of(context);
+                    final actionDelegate = AlbumChipSetActionDelegate(gridItems);
                     return SelectionProvider<FilterGridItem<AlbumBaseFilter>>(
                       child: QueryProvider(
                         startEnabled: settings.getShowTitleQuery(context.currentRouteName!),
-                        child: FilterGridPage<AlbumBaseFilter>(
+                        child: FilterGridPage<AlbumBaseFilter, AlbumChipSetActionDelegate>(
                           settingsRouteKey: AlbumListPage.routeName,
+                          actionDelegate: actionDelegate,
                           appBar: FilterGridAppBar(
                             source: source,
                             title: title,
-                            actionDelegate: AlbumChipSetActionDelegate(gridItems),
+                            actionDelegate: actionDelegate,
                             actionsBuilder: _buildActions,
                             appBarHeightNotifier: _appBarHeightNotifier,
                             scrollController: scrollController,
@@ -265,7 +267,7 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
     required void Function(ChipSetAction action) onActionSelected,
   }) {
     return [
-      ...ChipSetActions.general,
+      ...ChipSetActions.appBarGeneral,
     ].where(isVisible).map((action) {
       return CaptionedButton(
         icon: action.getIcon(),
@@ -290,7 +292,7 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
 
     // `null` items are converted to dividers
     final menuActions = <ChipSetAction?>[
-      ...ChipSetActions.general,
+      ...ChipSetActions.appBarGeneral,
       null,
       .toggleTitleSearch,
       if (canCreateStoredAlbums) ...[

@@ -48,6 +48,9 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
 
   bool get isTrash => collection.filters.contains(TrashFilter.instance);
 
+  static const double _mobileActionRowPadding = 4;
+  static const double _mobileActionIntraPadding = 4;
+
   @override
   void initState() {
     super.initState();
@@ -134,22 +137,19 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
     required bool Function(EntrySetAction action) isVisible,
     required bool Function(EntrySetAction action) canApply,
   }) {
-    const double mobileActionRowPadding = 4;
-    const double mobileActionIntraPadding = 4;
     final iconButtonWidth = CollectionAppBar.iconButtonWidth(context);
-    final availableCount = ((maxWidth - mobileActionRowPadding * 2 + mobileActionIntraPadding) / (iconButtonWidth + mobileActionIntraPadding)).floor();
+    final availableCount = ((maxWidth - _mobileActionRowPadding * 2 + _mobileActionIntraPadding) / (iconButtonWidth + _mobileActionIntraPadding)).floor();
     final quickActionMaxCount = availableCount - 1;
 
-    final selectionQuickActions = isTrash ? CollectionAppBar.trashSelectionQuickActions : settings.collectionSelectionQuickActions;
-    final quickActions = selectionQuickActions.where(isVisible).take(max(0, quickActionMaxCount)).toList();
+    final preferredQuickActions = isTrash ? CollectionAppBar.trashSelectionQuickActions : settings.collectionSelectionQuickActions;
+    final displayedQuickActions = preferredQuickActions.where(isVisible).take(max(0, quickActionMaxCount)).toList();
 
     final selectedItemCount = selection.selectedItemCount;
     final hasSelection = selectedItemCount > 0;
 
-    bool showInMenu(EntrySetAction? v) => v == null || (isVisible(v) && !quickActions.contains(v));
+    bool showInMenu(EntrySetAction? v) => v == null || (isVisible(v) && !displayedQuickActions.contains(v));
     PopupMenuItem<EntrySetAction> toMenuItem(EntrySetAction action) => _toMenuItem(action, enabled: canApply(action), selection: selection);
 
-    final l10n = context.l10n;
     final animations = context.select<Settings, AccessibilityAnimations>((v) => v.accessibilityAnimations);
     final overflowButton = PopupMenuButton<EntrySetAction>(
       // key is expected by test driver
@@ -182,7 +182,7 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
                 value: 'export',
                 expandedNotifier: _actionPopupExpandedNotifier,
                 icon: AIcons.export,
-                title: l10n.entryActionExport,
+                title: context.l10n.entryActionExport,
                 items: exportMenuActionItems,
               ),
             if (editMenuActionItems.isNotEmpty)
@@ -191,7 +191,7 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
                 value: 'edit',
                 expandedNotifier: _actionPopupExpandedNotifier,
                 icon: AIcons.edit,
-                title: l10n.collectionActionEdit,
+                title: context.l10n.collectionActionEdit,
                 items: editMenuActionItems,
               ),
           ],
@@ -212,7 +212,7 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
     );
 
     final buttons = [
-      ...quickActions.map((action) {
+      ...displayedQuickActions.map((action) {
         return _buildButtonIcon(
           context,
           action,
@@ -226,11 +226,11 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
     final durations = context.watch<DurationsData>();
     final buttonCount = buttons.length;
     return [
-      const SizedBox(width: mobileActionRowPadding),
+      const SizedBox(width: _mobileActionRowPadding),
       ...buttons.expandIndexed(
         (index, child) {
           return [
-            if (index > 0) const SizedBox(width: mobileActionIntraPadding),
+            if (index > 0) const SizedBox(width: _mobileActionIntraPadding),
             AnimationConfiguration.staggeredList(
               position: buttonCount - index,
               duration: durations.staggeredAnimation,
@@ -245,7 +245,7 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
           ];
         },
       ),
-      const SizedBox(width: mobileActionRowPadding),
+      const SizedBox(width: _mobileActionRowPadding),
     ];
   }
 
@@ -260,7 +260,6 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
     BuildContext context,
     EntrySetAction action, {
     required bool enabled,
-    FocusNode? focusNode,
     required Selection<AvesEntry> selection,
   }) {
     final blurred = settings.enableBlurEffect;
@@ -284,20 +283,17 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
         return RateButton(
           blurred: blurred,
           onChooserValues: (v) => _actionDelegate.quickRate(context, v.first),
-          focusNode: focusNode,
           onPressed: onPressed,
         );
       case .editTags:
         return TagButton(
           blurred: blurred,
           onChooserValues: (v) => _actionDelegate.quickTag(context, v),
-          focusNode: focusNode,
           onPressed: onPressed,
         );
       case .toggleFavourite:
         return FavouriteToggler(
           entries: _getExpandedSelectedItems(selection),
-          focusNode: focusNode,
           onPressed: onPressed,
         );
       default:
@@ -305,7 +301,6 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
           key: _getActionKey(action),
           icon: action.getIcon(),
           onPressed: onPressed,
-          focusNode: focusNode,
           tooltip: action.getText(context),
         );
     }

@@ -13,7 +13,7 @@ extension ExtraChipSetActionView on ChipSetAction {
       .selectAll => l10n.menuActionSelectAll,
       .selectNone => l10n.menuActionSelectNone,
       // browsing
-      .search => MaterialLocalizations.of(context).searchFieldLabel,
+      .searchCollection => MaterialLocalizations.of(context).searchFieldLabel,
       .toggleTitleSearch =>
         // different data depending on toggle state
         l10n.collectionActionShowTitleSearch,
@@ -51,7 +51,7 @@ extension ExtraChipSetActionView on ChipSetAction {
       .selectAll => AIcons.selected,
       .selectNone => AIcons.unselected,
       // browsing
-      .search => AIcons.search,
+      .searchCollection => AIcons.search,
       .toggleTitleSearch =>
         // different data depending on toggle state
         AIcons.showTitleFilter,

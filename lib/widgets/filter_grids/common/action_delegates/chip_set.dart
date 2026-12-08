@@ -90,7 +90,7 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       case .selectNone:
         return isSelecting && selectedItemCount == itemCount;
       // browsing
-      case .search:
+      case .searchCollection:
         return !useTvLayout && appMode.canNavigate && !isSelecting;
       case .toggleTitleSearch:
         return !useTvLayout && !isSelecting;
@@ -145,7 +145,7 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       case .selectAll:
       case .selectNone:
       // browsing
-      case .search:
+      case .searchCollection:
       case .toggleTitleSearch:
       case .createGroup:
       case .createAlbum:
@@ -188,7 +188,7 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       case .selectNone:
         context.read<Selection<FilterGridItem<T>>>().clearSelection();
       // browsing
-      case .search:
+      case .searchCollection:
         _goToSearch(context);
       case .toggleTitleSearch:
         final routeName = context.currentRouteName!;

@@ -107,6 +107,8 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
 
   bool get showFilterBar => collection.visibleFilters.isNotEmpty;
 
+  static const double _mobileActionRowPadding = 4;
+
   @override
   void initState() {
     super.initState();
@@ -467,68 +469,71 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     required bool Function(EntrySetAction action) isVisible,
     required bool Function(EntrySetAction action) canApply,
   }) {
-    const double mobileActionRowPadding = 4;
-    final availableCount = ((maxWidth - mobileActionRowPadding * 2) / CollectionAppBar.iconButtonWidth(context)).floor();
+    final availableCount = ((maxWidth - _mobileActionRowPadding * 2) / CollectionAppBar.iconButtonWidth(context)).floor();
     final quickActionMaxCount = availableCount - 1;
 
-    final browsingQuickActions = settings.collectionBrowsingQuickActions;
-    final quickActions = browsingQuickActions.where(isVisible).take(max(0, quickActionMaxCount)).toList();
-    final quickActionButtons = quickActions.map(
-      (action) => _buildButtonIcon(
-        context,
-        action,
-        enabled: canApply(action),
-        selection: selection,
-      ),
-    );
+    final preferredQuickActions = settings.collectionBrowsingQuickActions;
+    final displayedQuickActions = preferredQuickActions.where(isVisible).take(max(0, quickActionMaxCount)).toList();
 
-    bool showInMenu(EntrySetAction? v) => v == null || (isVisible(v) && !quickActions.contains(v));
+    bool showInMenu(EntrySetAction? v) => v == null || (isVisible(v) && !displayedQuickActions.contains(v));
     PopupMenuItem<EntrySetAction> toMenuItem(EntrySetAction action) => _toMenuItem(action, enabled: canApply(action), selection: selection);
 
     final animations = context.select<Settings, AccessibilityAnimations>((v) => v.accessibilityAnimations);
-    return [
-      const SizedBox(width: mobileActionRowPadding),
-      ...quickActionButtons,
-      PopupMenuButton<EntrySetAction>(
-        // key is expected by test driver
-        key: const Key('appbar-menu-button'),
-        itemBuilder: (context) {
-          final generalMenuItems = EntrySetActions.appBarGeneral.where(showInMenu).map(toMenuItem);
+    final overflowButton = PopupMenuButton<EntrySetAction>(
+      // key is expected by test driver
+      key: const Key('appbar-menu-button'),
+      itemBuilder: (context) {
+        final generalMenuItems = EntrySetActions.appBarGeneral.where(showInMenu).map(toMenuItem);
 
-          final allContextualActions = selection.isSelecting ? EntrySetActions.appBarMobileItemSelecting : EntrySetActions.appBarItemBrowsing;
-          final contextualMenuActions = allContextualActions.where(showInMenu).fold(<EntrySetAction?>[], (prev, v) {
-            if (v == null && (prev.isEmpty || prev.last == null)) return prev;
-            return [...prev, v];
-          });
-          if (contextualMenuActions.isNotEmpty && contextualMenuActions.last == null) {
-            contextualMenuActions.removeLast();
-          }
+        final contextualMenuActions = EntrySetActions.appBarItemBrowsing.where(showInMenu).fold(<EntrySetAction?>[], (prev, v) {
+          if (v == null && (prev.isEmpty || prev.last == null)) return prev;
+          return [...prev, v];
+        });
+        if (contextualMenuActions.isNotEmpty && contextualMenuActions.last == null) {
+          contextualMenuActions.removeLast();
+        }
 
-          return [
-            ...generalMenuItems,
-            if (contextualMenuActions.isNotEmpty) ...[
-              const PopupMenuDivider(),
-              ...contextualMenuActions.map(
-                (action) {
-                  if (action == null) return const PopupMenuDivider();
-                  return _toMenuItem(action, enabled: canApply(action), selection: selection);
-                },
-              ),
-            ],
-          ];
-        },
-        onSelected: (action) async {
-          _actionPopupExpandedNotifier.value = null;
-          // wait for the popup menu to hide before proceeding with the action
-          await Future.pause(animations.popUpAnimationDelay * timeDilation);
-          await _onActionSelected(action);
-        },
-        onCanceled: () {
-          _actionPopupExpandedNotifier.value = null;
-        },
-        popUpAnimationStyle: animations.popUpAnimationStyle,
+        return [
+          ...generalMenuItems,
+          if (contextualMenuActions.isNotEmpty) ...[
+            const PopupMenuDivider(),
+            ...contextualMenuActions.map(
+              (action) {
+                if (action == null) return const PopupMenuDivider();
+                return _toMenuItem(action, enabled: canApply(action), selection: selection);
+              },
+            ),
+          ],
+        ];
+      },
+      onSelected: (action) async {
+        _actionPopupExpandedNotifier.value = null;
+        // wait for the popup menu to hide before proceeding with the action
+        await Future.pause(animations.popUpAnimationDelay * timeDilation);
+        await _onActionSelected(action);
+      },
+      onCanceled: () {
+        _actionPopupExpandedNotifier.value = null;
+      },
+      popUpAnimationStyle: animations.popUpAnimationStyle,
+    );
+
+    final buttons = [
+      ...displayedQuickActions.map(
+        (action) => _buildButtonIcon(
+          context,
+          action,
+          enabled: canApply(action),
+          selection: selection,
+        ),
       ),
-      const SizedBox(width: mobileActionRowPadding),
+      overflowButton,
+    ];
+
+    return [
+      const SizedBox(width: _mobileActionRowPadding),
+      ...buttons,
+      const SizedBox(width: _mobileActionRowPadding),
     ];
   }
 

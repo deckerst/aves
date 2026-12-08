@@ -126,15 +126,17 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
                     final groupUri = context.watch<FilterGroupNotifier>().value;
                     final gridItems = TagListPage.getGridItems(source, chipTypes, groupUri);
                     final scrollController = PrimaryScrollController.of(context);
+                    final actionDelegate = TagChipSetActionDelegate(gridItems);
                     return SelectionProvider<FilterGridItem<TagBaseFilter>>(
                       child: QueryProvider(
                         startEnabled: settings.getShowTitleQuery(context.currentRouteName!),
-                        child: FilterGridPage<TagBaseFilter>(
+                        child: FilterGridPage<TagBaseFilter, TagChipSetActionDelegate>(
                           settingsRouteKey: TagListPage.routeName,
+                          actionDelegate: actionDelegate,
                           appBar: FilterGridAppBar(
                             source: source,
                             title: title,
-                            actionDelegate: TagChipSetActionDelegate(gridItems),
+                            actionDelegate: actionDelegate,
                             actionsBuilder: _buildActions,
                             appBarHeightNotifier: _appBarHeightNotifier,
                             scrollController: scrollController,
@@ -251,7 +253,7 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
     required void Function(ChipSetAction action) onActionSelected,
   }) {
     return [
-      ...ChipSetActions.general,
+      ...ChipSetActions.appBarGeneral,
     ].where(isVisible).map((action) {
       return CaptionedButton(
         icon: action.getIcon(),
@@ -274,7 +276,7 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
 
     // `null` items are converted to dividers
     final menuActions = <ChipSetAction?>[
-      ...ChipSetActions.general,
+      ...ChipSetActions.appBarGeneral,
       null,
       .toggleTitleSearch,
     ];
