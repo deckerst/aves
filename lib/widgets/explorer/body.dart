@@ -83,7 +83,7 @@ class const ExplorerPageBody({
                             itemCount: contents.length,
                           ),
                         ),
-                  const NavBarPaddingSliver(),
+                  const NavBarPaddingSliver<void>(),
                 ],
               );
             },

@@ -471,7 +471,7 @@ class _OverlaySnackBarState extends State<OverlaySnackBar> {
         key: _dismissibleKey,
         direction: dismissDirection,
         resizeDuration: null,
-        behavior: widget.hitTestBehavior ?? (widget.margin != null || snackBarTheme.insetPadding != null ? HitTestBehavior.deferToChild : HitTestBehavior.opaque),
+        behavior: widget.hitTestBehavior ?? (widget.margin != null || snackBarTheme.insetPadding != null ? .deferToChild : .opaque),
         onDismissed: (direction) => widget.onDismiss(),
         child: snackBar,
       ),

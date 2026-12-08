@@ -756,7 +756,7 @@ class _FilterScrollView<T extends CollectionFilter> extends StatelessWidget {
                     )
                   : SectionedListSliver<FilterGridItem<T>>(),
             ),
-            const NavBarPaddingSliver(),
+            NavBarPaddingSliver<FilterGridItem<T>>(),
             const TvTileGridBottomPaddingSliver(),
           ],
         );

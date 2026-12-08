@@ -88,18 +88,20 @@ class const AvesAppBar({
             value: AvesApp.themeSystemOverlayStyle(theme),
             child: AvesFloatingBar(
               margin: margin,
-              builder: (context, backgroundColor, child) => Material(
-                color: backgroundColor,
-                child: AInkResponse(
-                  // absorb taps while providing visual feedback
-                  onTap: () {},
-                  onLongPress: () {},
-                  containedInkWell: true,
-                  highlightShape: BoxShape.rectangle,
-                  longPressTimeout: settings.longPressTimeout,
-                  child: child,
-                ),
-              ),
+              builder: (context, backgroundColor, child) {
+                return Material(
+                  color: backgroundColor,
+                  child: AInkResponse(
+                    // absorb taps while providing visual feedback
+                    onTap: () {},
+                    onLongPress: () {},
+                    containedInkWell: true,
+                    highlightShape: .rectangle,
+                    longPressTimeout: settings.longPressTimeout,
+                    child: child,
+                  ),
+                );
+              },
               child: Theme(
                 data: theme.copyWith(
                   colorScheme: colorScheme.copyWith(

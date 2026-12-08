@@ -521,53 +521,55 @@ class _CollectionScrollViewState extends State<_CollectionScrollView> with Widge
         return Selector<MediaQueryData, double>(
           selector: (context, mq) => mq.safeBottomPadding,
           builder: (context, safeBottomPadding, child) {
-            return Selector<Settings, bool>(
-              selector: (context, s) => s.enableBottomNavigationBar,
-              builder: (context, enableBottomNavBar, child) {
-                final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-                final showBottomNavBar = canNavigate && enableBottomNavBar;
-                return Selector<SectionedListLayout<AvesEntry>, List<SectionLayout>>(
-                  selector: (context, layout) => layout.sectionLayouts,
-                  builder: (context, sectionLayouts, child) {
-                    final scrollController = widget.scrollController;
-                    final offsetIncrementSnapThreshold = context.select<TileExtentController, double>((v) => (v.extentNotifier.value + v.spacing) / 4);
-                    return DraggableScrollbar(
-                      scrollThumbSize: AvesScrollThumb.thumbSize,
-                      scrollThumbBuilder: AvesScrollThumb.builder(
-                        context: context,
-                        height: AvesScrollThumb.thumbHeight,
-                      ),
-                      controller: scrollController,
-                      dragOffsetSnapper: (scrollOffset, offsetIncrement) {
-                        if (offsetIncrement > offsetIncrementSnapThreshold && scrollOffset < scrollController.position.maxScrollExtent) {
-                          final section = sectionLayouts.firstWhereOrNull((section) => section.hasChildAtOffset(scrollOffset));
-                          if (section != null) {
-                            if (section.maxOffset - section.minOffset < scrollController.position.viewportDimension) {
-                              // snap to section header
-                              return section.minOffset;
-                            } else {
-                              // snap to content row
-                              final index = section.getMinChildIndexForScrollOffset(scrollOffset);
-                              return section.indexToLayoutOffset(index);
-                            }
-                          }
+            final isSelecting = context.select<Selection<AvesEntry>?, bool>((v) => v?.isSelecting ?? false);
+            final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+            final enableBottomNavigationBar = context.select<Settings, bool>((s) => s.enableBottomNavigationBar);
+
+            final showBottomSelectionBar = isSelecting;
+            final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
+            final showBottomBar = showBottomSelectionBar || showBottomNavigationBar;
+
+            return Selector<SectionedListLayout<AvesEntry>, List<SectionLayout>>(
+              selector: (context, layout) => layout.sectionLayouts,
+              builder: (context, sectionLayouts, child) {
+                final scrollController = widget.scrollController;
+                final offsetIncrementSnapThreshold = context.select<TileExtentController, double>((v) => (v.extentNotifier.value + v.spacing) / 4);
+
+                return DraggableScrollbar(
+                  scrollThumbSize: AvesScrollThumb.thumbSize,
+                  scrollThumbBuilder: AvesScrollThumb.builder(
+                    context: context,
+                    height: AvesScrollThumb.thumbHeight,
+                  ),
+                  controller: scrollController,
+                  dragOffsetSnapper: (scrollOffset, offsetIncrement) {
+                    if (offsetIncrement > offsetIncrementSnapThreshold && scrollOffset < scrollController.position.maxScrollExtent) {
+                      final section = sectionLayouts.firstWhereOrNull((section) => section.hasChildAtOffset(scrollOffset));
+                      if (section != null) {
+                        if (section.maxOffset - section.minOffset < scrollController.position.viewportDimension) {
+                          // snap to section header
+                          return section.minOffset;
+                        } else {
+                          // snap to content row
+                          final index = section.getMinChildIndexForScrollOffset(scrollOffset);
+                          return section.indexToLayoutOffset(index);
                         }
-                        return scrollOffset;
-                      },
-                      scrollCrumbsBuilder: () => _getScrollCrumbs(sectionLayouts),
-                      padding: EdgeInsets.only(
-                        // padding to keep scroll thumb between app bar above and nav bar below
-                        top: appBarHeight,
-                        bottom: showBottomNavBar ? AppBottomNavBar.getHeightWithMargin(safeBottomPadding) : safeBottomPadding,
-                      ),
-                      labelTextBuilder: (offsetY) => CollectionDraggableThumbLabel(
-                        collection: collection,
-                        offsetY: offsetY,
-                      ),
-                      crumbTextBuilder: (label) => DraggableCrumbLabel(label: label),
-                      child: scrollView,
-                    );
+                      }
+                    }
+                    return scrollOffset;
                   },
+                  scrollCrumbsBuilder: () => _getScrollCrumbs(sectionLayouts),
+                  padding: EdgeInsets.only(
+                    // padding to keep scroll thumb between app bar above and nav bar below
+                    top: appBarHeight,
+                    bottom: showBottomBar ? AppBottomNavBar.getHeightWithMargin(safeBottomPadding) : safeBottomPadding,
+                  ),
+                  labelTextBuilder: (offsetY) => CollectionDraggableThumbLabel(
+                    collection: collection,
+                    offsetY: offsetY,
+                  ),
+                  crumbTextBuilder: (label) => DraggableCrumbLabel(label: label),
+                  child: scrollView,
                 );
               },
             );
@@ -598,7 +600,7 @@ class _CollectionScrollViewState extends State<_CollectionScrollView> with Widge
                 child: _buildEmptyContent(collection),
               )
             : const SectionedListSliver<AvesEntry>(),
-        const NavBarPaddingSliver(),
+        const NavBarPaddingSliver<AvesEntry>(),
         const TvTileGridBottomPaddingSliver(),
       ],
     );

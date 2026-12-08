@@ -13,7 +13,6 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/theme/durations.dart';
-import 'package:aves/theme/icons.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/collection/entry_set_action_delegate.dart';
@@ -29,8 +28,6 @@ import 'package:aves/widgets/common/action_controls/togglers/title_search.dart';
 import 'package:aves/widgets/common/bars/app_bar.dart';
 import 'package:aves/widgets/common/bars/app_bar_subtitle.dart';
 import 'package:aves/widgets/common/bars/app_bar_title.dart';
-import 'package:aves/widgets/common/basic/popup/container.dart';
-import 'package:aves/widgets/common/basic/popup/expansion_panel.dart';
 import 'package:aves/widgets/common/basic/popup/menu_row.dart';
 import 'package:aves/widgets/common/basic/text/fading_line.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
@@ -76,11 +73,23 @@ class const CollectionAppBar({
     .none,
   ];
 
+  static const trashSelectionQuickActions = <EntrySetAction>[
+    .delete,
+    .restore,
+  ];
+
+  static double iconButtonWidth(BuildContext context) {
+    const defaultPadding = EdgeInsets.all(8);
+    const defaultIconSize = 24.0;
+    return max(kMinInteractiveDimension, defaultPadding.horizontal + MediaQuery.textScalerOf(context).scale(defaultIconSize));
+  }
+
   @override
   State<CollectionAppBar> createState() => _CollectionAppBarState();
 }
 
 class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  int _selectableItemCount = 0;
   final Set<StreamSubscription> _subscriptions = {};
   final EntrySetActionDelegate _actionDelegate = EntrySetActionDelegate();
   late AnimationController _browseToSelectAnimation;
@@ -98,15 +107,11 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
 
   bool get showFilterBar => collection.visibleFilters.isNotEmpty;
 
-  static const _trashSelectionQuickActions = <EntrySetAction>[
-    .delete,
-    .restore,
-  ];
-
   @override
   void initState() {
     super.initState();
     final query = context.read<Query>();
+    _subscriptions.add(settings.updateStream.where((event) => event.key == SettingKeys.showCollectionLayoutBarKey).listen((_) => _updateAppBarHeight()));
     _subscriptions.add(query.enabledStream.listen((e) => _updateAppBarHeight()));
     _queryFocusRequestNotifier = query.focusRequestNotifier;
     _queryFocusRequestNotifier.addListener(_onQueryFocusRequest);
@@ -120,6 +125,7 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateStatusBarHeight();
+      _onCollectionChanged();
       _onFilterChanged();
     });
   }
@@ -158,10 +164,12 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
   }
 
   void _registerWidget(CollectionAppBar widget) {
+    widget.collection.addListener(_onCollectionChanged);
     widget.collection.filterChangeNotifier.addListener(_onFilterChanged);
   }
 
   void _unregisterWidget(CollectionAppBar widget) {
+    widget.collection.removeListener(_onCollectionChanged);
     widget.collection.filterChangeNotifier.removeListener(_onFilterChanged);
   }
 
@@ -372,7 +380,7 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      itemCount: collection.entryCount,
+      selectableItemCount: _selectableItemCount,
       selectedItemCount: selectedItemCount,
       isTrash: isTrash,
     );
@@ -380,6 +388,7 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
       action,
       isSelecting: isSelecting,
       collection: collection,
+      selectableItemCount: _selectableItemCount,
       selectedItemCount: selectedItemCount,
     );
 
@@ -427,8 +436,8 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
 
     final isSelecting = selection.isSelecting;
     final regularActions = [
-      ...EntrySetActions.general,
-      ...isSelecting ? EntrySetActions.pageSelection : EntrySetActions.pageBrowsing,
+      ...EntrySetActions.appBarGeneral,
+      ...isSelecting ? EntrySetActions.appBarTvItemSelecting : EntrySetActions.appBarItemBrowsing,
     ].nonNulls.where(isVisible).map(toCaptionedButton).toList();
 
     return [
@@ -450,12 +459,6 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     ];
   }
 
-  static double _iconButtonWidth(BuildContext context) {
-    const defaultPadding = EdgeInsets.all(8);
-    const defaultIconSize = 24.0;
-    return defaultPadding.horizontal + MediaQuery.textScalerOf(context).scale(defaultIconSize);
-  }
-
   List<Widget> _buildMobileActions({
     required BuildContext context,
     required AppMode appMode,
@@ -464,35 +467,35 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     required bool Function(EntrySetAction action) isVisible,
     required bool Function(EntrySetAction action) canApply,
   }) {
-    final availableCount = (maxWidth / _iconButtonWidth(context)).floor();
-
-    final isSelecting = selection.isSelecting;
-    final selectedItemCount = selection.selectedItemCount;
-    final hasSelection = selectedItemCount > 0;
+    const double mobileActionRowPadding = 4;
+    final availableCount = ((maxWidth - mobileActionRowPadding * 2) / CollectionAppBar.iconButtonWidth(context)).floor();
+    final quickActionMaxCount = availableCount - 1;
 
     final browsingQuickActions = settings.collectionBrowsingQuickActions;
-    final selectionQuickActions = isTrash ? _trashSelectionQuickActions : settings.collectionSelectionQuickActions;
-    final quickActions = (isSelecting ? selectionQuickActions : browsingQuickActions).take(max(0, availableCount - 1)).toList();
-    final quickActionButtons = quickActions
-        .where(isVisible)
-        .map(
-          (action) => _buildButtonIcon(context, action, enabled: canApply(action), selection: selection),
-        );
+    final quickActions = browsingQuickActions.where(isVisible).take(max(0, quickActionMaxCount)).toList();
+    final quickActionButtons = quickActions.map(
+      (action) => _buildButtonIcon(
+        context,
+        action,
+        enabled: canApply(action),
+        selection: selection,
+      ),
+    );
 
     bool showInMenu(EntrySetAction? v) => v == null || (isVisible(v) && !quickActions.contains(v));
     PopupMenuItem<EntrySetAction> toMenuItem(EntrySetAction action) => _toMenuItem(action, enabled: canApply(action), selection: selection);
 
-    final l10n = context.l10n;
     final animations = context.select<Settings, AccessibilityAnimations>((v) => v.accessibilityAnimations);
     return [
+      const SizedBox(width: mobileActionRowPadding),
       ...quickActionButtons,
       PopupMenuButton<EntrySetAction>(
         // key is expected by test driver
         key: const Key('appbar-menu-button'),
         itemBuilder: (context) {
-          final generalMenuItems = EntrySetActions.general.where(showInMenu).map(toMenuItem);
+          final generalMenuItems = EntrySetActions.appBarGeneral.where(showInMenu).map(toMenuItem);
 
-          final allContextualActions = isSelecting ? EntrySetActions.pageSelection : EntrySetActions.pageBrowsing;
+          final allContextualActions = selection.isSelecting ? EntrySetActions.appBarMobileItemSelecting : EntrySetActions.appBarItemBrowsing;
           final contextualMenuActions = allContextualActions.where(showInMenu).fold(<EntrySetAction?>[], (prev, v) {
             if (v == null && (prev.isEmpty || prev.last == null)) return prev;
             return [...prev, v];
@@ -501,45 +504,16 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
             contextualMenuActions.removeLast();
           }
 
-          final exportMenuActions = EntrySetActions.export.where(showInMenu).map(toMenuItem).toList();
-          final editMenuActions = [
-            _buildRotateAndFlipMenuItems(context, canApply: canApply),
-            ...EntrySetActions.edit.where(showInMenu).map(toMenuItem),
-          ];
-          final contextualMenuItems = <PopupMenuEntry<EntrySetAction>>[
-            ...contextualMenuActions.map(
-              (action) {
-                if (action == null) return const PopupMenuDivider();
-                return _toMenuItem(action, enabled: canApply(action), selection: selection);
-              },
-            ),
-            if (isSelecting && !settings.isReadOnly && appMode == .main && !isTrash) ...[
-              if (exportMenuActions.isNotEmpty)
-                PopupMenuExpansionPanel<EntrySetAction>(
-                  enabled: hasSelection,
-                  value: 'export',
-                  expandedNotifier: _actionPopupExpandedNotifier,
-                  icon: AIcons.export,
-                  title: l10n.entryActionExport,
-                  items: exportMenuActions,
-                ),
-              if (editMenuActions.isNotEmpty)
-                PopupMenuExpansionPanel<EntrySetAction>(
-                  enabled: hasSelection,
-                  value: 'edit',
-                  expandedNotifier: _actionPopupExpandedNotifier,
-                  icon: AIcons.edit,
-                  title: l10n.collectionActionEdit,
-                  items: editMenuActions,
-                ),
-            ],
-          ];
-
           return [
             ...generalMenuItems,
-            if (contextualMenuItems.isNotEmpty) ...[
+            if (contextualMenuActions.isNotEmpty) ...[
               const PopupMenuDivider(),
-              ...contextualMenuItems,
+              ...contextualMenuActions.map(
+                (action) {
+                  if (action == null) return const PopupMenuDivider();
+                  return _toMenuItem(action, enabled: canApply(action), selection: selection);
+                },
+              ),
             ],
           ];
         },
@@ -554,15 +528,16 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
         },
         popUpAnimationStyle: animations.popUpAnimationStyle,
       ),
+      const SizedBox(width: mobileActionRowPadding),
     ];
   }
 
-  Set<AvesEntry> _getExpandedSelectedItems(Selection<AvesEntry> selection) {
+  static Set<AvesEntry> _getExpandedSelectedItems(Selection<AvesEntry> selection) {
     return selection.selectedItems.expand((entry) => entry.stackedEntries ?? {entry}).toSet();
   }
 
   // key is expected by test driver
-  Key _getActionKey(EntrySetAction action) => Key('menu-${action.name}');
+  static Key _getActionKey(EntrySetAction action) => Key('menu-${action.name}');
 
   Widget _buildButtonIcon(
     BuildContext context,
@@ -636,7 +611,7 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     }
   }
 
-  Widget _buildButtonCaption(
+  static Widget _buildButtonCaption(
     BuildContext context,
     EntrySetAction action, {
     required bool enabled,
@@ -686,57 +661,16 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     );
   }
 
-  PopupMenuEntry<EntrySetAction> _buildRotateAndFlipMenuItems(
-    BuildContext context, {
-    required bool Function(EntrySetAction action) canApply,
-  }) {
-    Widget buildDivider() => const SizedBox(
-      height: 16,
-      child: VerticalDivider(
-        width: 1,
-        thickness: 1,
-      ),
-    );
-
-    Widget buildItem(EntrySetAction action) => Expanded(
-      child: Material(
-        color: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: PopupMenuItem(
-          value: action,
-          enabled: canApply(action),
-          child: Tooltip(
-            message: action.getText(context),
-            child: Center(child: action.getIcon()),
-          ),
-        ),
-      ),
-    );
-
-    return PopupMenuItemContainer(
-      child: Row(
-        children: [
-          buildDivider(),
-          buildItem(.rotateCCW),
-          buildDivider(),
-          buildItem(.rotateCW),
-          buildDivider(),
-          buildItem(.flip),
-          buildDivider(),
-        ],
-      ),
-    );
-  }
-
   void _onActivityChanged() {
     if (context.read<Selection<AvesEntry>>().isSelecting) {
       _browseToSelectAnimation.forward();
     } else {
       _browseToSelectAnimation.reverse();
     }
+  }
+
+  void _onCollectionChanged() {
+    _selectableItemCount = collection.selectableEntryCount;
   }
 
   void _onFilterChanged() {

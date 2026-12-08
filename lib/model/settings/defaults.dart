@@ -64,6 +64,7 @@ class SettingsDefaults {
   ];
   static const collectionSelectionQuickActions = <EntrySetAction>[
     .share,
+    .move,
     .delete,
   ];
   static const thumbnailCredentialValidity = <C2paValidity>[];

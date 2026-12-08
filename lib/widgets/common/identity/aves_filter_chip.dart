@@ -372,7 +372,7 @@ class _AvesFilterChipState extends State<AvesFilterChip> {
               onTap: onTap,
               onLongPress: onLongPress,
               containedInkWell: true,
-              highlightShape: BoxShape.rectangle,
+              highlightShape: .rectangle,
               borderRadius: borderRadius,
               longPressTimeout: settings.longPressTimeout,
               child: FutureBuilder<Color>(

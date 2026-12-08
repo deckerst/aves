@@ -22,19 +22,13 @@ import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class AvesNavItem extends Equatable {
-  final String route;
-  final Set<CollectionFilter>? filters;
-  final String? path;
-
+class const AvesNavItem({
+  required final String route,
+  final Set<CollectionFilter>? filters,
+  final String? path,
+}) extends Equatable {
   @override
   List<Object?> get props => [route, filters, path];
-
-  const new({
-    required this.route,
-    this.filters,
-    this.path,
-  });
 
   Widget getIcon(BuildContext context) {
     if (route == CollectionPage.routeName) {

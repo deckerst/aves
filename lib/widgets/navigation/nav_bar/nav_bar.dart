@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:aves/app_mode.dart';
+import 'package:aves/model/selection.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
@@ -24,8 +25,10 @@ class const AppBottomNavBar({
     return EdgeInsets.only(left: 8, top: 8, right: 8, bottom: max(8, safeBottomPadding + 4));
   }
 
+  static const barHeight = kBottomNavigationBarHeight;
+
   static double getHeightWithMargin(double safeBottomPadding) {
-    return kBottomNavigationBarHeight + getMargin(safeBottomPadding).vertical;
+    return barHeight + getMargin(safeBottomPadding).vertical;
   }
 
   @override
@@ -67,6 +70,11 @@ class _AppBottomNavBarState extends State<AppBottomNavBar> {
     final items = context.select<Settings, List<AvesNavItem>>((v) => v.bottomNavigationActions);
     if (items.length < 2) return const SizedBox();
 
+    final bottomTheme = BottomNavigationBarTheme.of(context);
+    final selectedIconTheme = bottomTheme.selectedIconTheme!;
+    final unselectedIconTheme = bottomTheme.unselectedIconTheme!;
+    final currentIndex = _getCurrentIndex(context, items);
+
     final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
     Widget child = FloatingNavBar(
       scrollController: PrimaryScrollController.of(context),
@@ -81,21 +89,36 @@ class _AppBottomNavBarState extends State<AppBottomNavBar> {
           removeBottom: true,
           child: AvesFloatingBar(
             margin: AppBottomNavBar.getMargin(safeBottomPadding),
-            builder: (context, backgroundColor, child) => BottomNavigationBar(
-              items: items.map((item) {
-                final label = item.getText(context);
-                return BottomNavigationBarItem(
-                  icon: item.getIcon(context),
-                  label: label,
-                  tooltip: label,
+            builder: (context, backgroundColor, child) {
+              return Container(
+                color: backgroundColor,
+                height: AppBottomNavBar.barHeight,
+                child: Material(
+                  // for touch splash circles
+                  type: MaterialType.transparency,
+                  child: child,
+                ),
+              );
+            },
+            child: Row(
+              children: items.mapIndexed((index, item) {
+                final selected = index == currentIndex;
+                return Expanded(
+                  child: Tooltip(
+                    message: item.getText(context),
+                    preferBelow: false,
+                    child: InkResponse(
+                      onTap: () => _goTo(context, items, index),
+                      child: AnimatedTheme(
+                        data: Theme.of(context).copyWith(
+                          iconTheme: selected ? selectedIconTheme : unselectedIconTheme,
+                        ),
+                        child: item.getIcon(context),
+                      ),
+                    ),
+                  ),
                 );
               }).toList(),
-              onTap: (index) => _goTo(context, items, index),
-              currentIndex: _getCurrentIndex(context, items),
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: backgroundColor,
-              showSelectedLabels: false,
-              showUnselectedLabels: false,
             ),
           ),
         ),
@@ -149,16 +172,23 @@ class _AppBottomNavBarState extends State<AppBottomNavBar> {
   }
 }
 
-class const NavBarPaddingSliver({super.key}) extends StatelessWidget {
+class const NavBarPaddingSliver<T>({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
+
+    final isSelecting = context.select<Selection<T>?, bool>((v) => v?.isSelecting ?? false);
     final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
     final enableBottomNavigationBar = context.select<Settings, bool>((v) => v.enableBottomNavigationBar);
-    final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
+
+    final showBottomSelectionBar = isSelecting;
     final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
-    final height = showBottomNavigationBar ? AppBottomNavBar.getHeightWithMargin(safeBottomPadding) : safeBottomPadding;
+    final showBottomBar = showBottomSelectionBar || showBottomNavigationBar;
+
     return SliverToBoxAdapter(
-      child: SizedBox(height: height),
+      child: SizedBox(
+        height: showBottomBar ? AppBottomNavBar.getHeightWithMargin(safeBottomPadding) : safeBottomPadding,
+      ),
     );
   }
 }

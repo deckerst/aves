@@ -124,6 +124,8 @@ class CollectionLens with ChangeNotifier {
 
   int get entryCount => _filteredSortedEntries.length;
 
+  int get selectableEntryCount => _filteredSortedEntries.map((entry) => entry.stackedEntries?.length ?? 1).sum;
+
   List<AvesEntry> get sortedEntries {
     _sectionedEntries ??= List.of(sections.entries.expand((kv) => kv.value));
     return _sectionedEntries!;

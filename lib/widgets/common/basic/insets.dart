@@ -23,7 +23,7 @@ class const BottomGestureAreaProtector({super.key}) extends StatelessWidget {
       child: GestureDetector(
         // absorb vertical gestures only
         onVerticalDragDown: (details) {},
-        behavior: HitTestBehavior.translucent,
+        behavior: .translucent,
       ),
     );
   }
@@ -41,7 +41,7 @@ class const TopGestureAreaProtector({super.key}) extends StatelessWidget {
       child: GestureDetector(
         // absorb vertical gestures only
         onVerticalDragDown: (details) {},
-        behavior: HitTestBehavior.translucent,
+        behavior: .translucent,
       ),
     );
   }
@@ -61,7 +61,7 @@ class const SideGestureAreaProtector({super.key}) extends StatelessWidget {
             child: GestureDetector(
               // absorb horizontal gestures only
               onHorizontalDragDown: (details) {},
-              behavior: HitTestBehavior.translucent,
+              behavior: .translucent,
             ),
           ),
           const Spacer(),
@@ -70,7 +70,7 @@ class const SideGestureAreaProtector({super.key}) extends StatelessWidget {
             child: GestureDetector(
               // absorb horizontal gestures only
               onHorizontalDragDown: (details) {},
-              behavior: HitTestBehavior.translucent,
+              behavior: .translucent,
             ),
           ),
         ],

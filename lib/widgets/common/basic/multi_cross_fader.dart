@@ -1,22 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-class MultiCrossFader extends StatefulWidget {
-  final Duration duration;
-  final Curve fadeCurve, sizeCurve;
-  final AlignmentGeometry alignment;
-  final AnimatedCrossFadeBuilder layoutBuilder;
-  final Widget child;
-
-  const new({
-    super.key,
-    required this.duration,
-    this.fadeCurve = Curves.linear,
-    this.sizeCurve = Curves.linear,
-    this.alignment = Alignment.topCenter,
-    this.layoutBuilder = AnimatedCrossFade.defaultLayoutBuilder,
-    required this.child,
-  });
-
+class const MultiCrossFader({
+  super.key,
+  required final Duration duration,
+  final Curve fadeCurve = Curves.linear,
+  final Curve sizeCurve = Curves.linear,
+  final AlignmentGeometry alignment = Alignment.topCenter,
+  final AnimatedCrossFadeBuilder layoutBuilder = AnimatedCrossFade.defaultLayoutBuilder,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<MultiCrossFader> createState() => _MultiCrossFaderState();
 }

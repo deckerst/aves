@@ -14,6 +14,7 @@ import 'package:aves/theme/durations.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/collection/collection_grid.dart';
 import 'package:aves/widgets/collection/entry_set_action_delegate.dart';
+import 'package:aves/widgets/collection/selection_bar.dart';
 import 'package:aves/widgets/common/basic/draggable_scrollbar/notifications.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
 import 'package:aves/widgets/common/basic/scaffold.dart';
@@ -79,107 +80,103 @@ class _CollectionPageState extends State<CollectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final useTvLayout = settings.useTvLayout;
-    final liveFilter = _collection.filters.firstWhereOrNull((v) => v is QueryFilter && v.live) as QueryFilter?;
     return SelectionProvider<AvesEntry>(
       toSelectableItems: (entry) => entry.toSelectableItems(),
-      child: Selector<Selection<AvesEntry>, (bool, int)>(
-        selector: (context, selection) => (selection.isSelecting, selection.selectedItemCount),
-        builder: (context, selectionResult, child) {
-          final (isSelecting, selectedItemCount) = selectionResult;
-          final body = QueryProvider(
-            startEnabled: settings.getShowTitleQuery(context.currentRouteName!),
-            initialQuery: liveFilter?.query,
-            child: Builder(
-              builder: (context) {
-                return AvesPopScope(
-                  handlers: [
-                    APopHandler(
-                      canPop: (context) => context.select<Selection<AvesEntry>, bool>((v) => !v.isSelecting),
-                      onPopBlocked: (context) => context.read<Selection<AvesEntry>>().browse(),
-                    ),
-                    tvNavigationPopHandler,
-                    doubleBackPopHandler,
-                  ],
-                  child: GestureAreaProtectorStack(
-                    child: DirectionalSafeArea(
-                      start: !useTvLayout,
-                      top: false,
-                      bottom: false,
-                      child: const CollectionGrid(
-                        // key is expected by test driver
-                        key: Key('collection-grid'),
-                        settingsRouteKey: CollectionPage.routeName,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          );
-
-          Widget page;
-          if (useTvLayout) {
-            page = AvesScaffold(
-              body: Row(
-                children: [
-                  TvRail(
-                    controller: context.read<TvRailController>(),
-                    currentCollection: _collection,
-                  ),
-                  Expanded(child: body),
-                ],
-              ),
-              resizeToAvoidBottomInset: false,
-              extendBody: true,
-            );
-          } else {
-            page = Selector<Settings, bool>(
-              selector: (context, s) => s.enableBottomNavigationBar,
-              builder: (context, enableBottomNavigationBar, child) {
-                final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-                final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
-
-                return NotificationListener<DraggableScrollbarNotification>(
-                  onNotification: (notification) {
-                    _draggableScrollBarEventStreamController.add(notification.event);
-                    return false;
-                  },
-                  child: AvesScaffold(
-                    body: body,
-                    floatingActionButton: _buildFab(context, isSelecting, selectedItemCount),
-                    drawer: canNavigate ? AppDrawer(currentCollection: _collection) : null,
-                    bottomNavigationBar: showBottomNavigationBar
-                        ? AppBottomNavBar(
-                            events: _draggableScrollBarEventStreamController.stream,
-                            currentCollection: _collection,
-                          )
-                        : null,
-                    resizeToAvoidBottomInset: false,
-                    extendBody: true,
-                  ),
-                );
-              },
-            );
-          }
-          // this provider should be above `TvRail`
-          return ChangeNotifierProvider<CollectionLens>.value(
-            value: _collection,
-            child: page,
-          );
-        },
+      child: ChangeNotifierProvider<CollectionLens>.value(
+        // this provider should be above `TvRail`
+        value: _collection,
+        child: Builder(
+          builder: (context) => settings.useTvLayout ? _buildTelevisionPage(context) : _buildMobilePage(context),
+        ),
       ),
     );
   }
 
-  Widget? _buildFab(BuildContext context, bool isSelecting, int selectedItemCount) {
+  Widget _buildTelevisionPage(BuildContext context) {
+    return AvesScaffold(
+      body: Row(
+        children: [
+          TvRail(
+            controller: context.read<TvRailController>(),
+            currentCollection: _collection,
+          ),
+          Expanded(child: _buildBody(context)),
+        ],
+      ),
+      resizeToAvoidBottomInset: false,
+      extendBody: true,
+    );
+  }
+
+  Widget _buildMobilePage(BuildContext context) {
+    return NotificationListener<DraggableScrollbarNotification>(
+      onNotification: (notification) {
+        _draggableScrollBarEventStreamController.add(notification.event);
+        return false;
+      },
+      child: AvesScaffold(
+        body: _buildBody(context),
+        floatingActionButton: _buildFab(context),
+        drawer: _buildDrawer(context),
+        bottomNavigationBar: _buildBottomBar(context),
+        resizeToAvoidBottomInset: false,
+        extendBody: true,
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final liveFilter = _collection.filters.firstWhereOrNull((v) => v is QueryFilter && v.live) as QueryFilter?;
+
+    final body = QueryProvider(
+      startEnabled: settings.getShowTitleQuery(context.currentRouteName!),
+      initialQuery: liveFilter?.query,
+      child: Builder(
+        builder: (context) {
+          return AvesPopScope(
+            handlers: [
+              APopHandler(
+                canPop: (context) => context.select<Selection<AvesEntry>, bool>((v) => !v.isSelecting),
+                onPopBlocked: (context) => context.read<Selection<AvesEntry>>().browse(),
+              ),
+              tvNavigationPopHandler,
+              doubleBackPopHandler,
+            ],
+            child: GestureAreaProtectorStack(
+              child: DirectionalSafeArea(
+                start: !settings.useTvLayout,
+                top: false,
+                bottom: false,
+                child: const CollectionGrid(
+                  // key is expected by test driver
+                  key: Key('collection-grid'),
+                  settingsRouteKey: CollectionPage.routeName,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    return body;
+  }
+
+  Widget? _buildDrawer(BuildContext context) {
+    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+    return canNavigate ? AppDrawer(currentCollection: _collection) : null;
+  }
+
+  Widget? _buildFab(BuildContext context) {
+    final (isSelecting, selectedItemCount) = context.select<Selection<AvesEntry>, (bool, int)>((v) => (v.isSelecting, v.selectedItemCount));
+
+    final selectableItemCount = _collection.selectableEntryCount;
     final actionDelegate = EntrySetActionDelegate();
     final action = EntrySetActions.fab.firstWhereOrNull((action) {
       return actionDelegate.isVisible(
         action,
         appMode: context.watch<ValueNotifier<AppMode>>().value,
         isSelecting: isSelecting,
-        itemCount: _collection.entryCount,
+        selectableItemCount: selectableItemCount,
         selectedItemCount: selectedItemCount,
         isTrash: _collection.filters.contains(TrashFilter.instance),
       );
@@ -190,6 +187,7 @@ class _CollectionPageState extends State<CollectionPage> {
         action,
         isSelecting: isSelecting,
         collection: _collection,
+        selectableItemCount: selectableItemCount,
         selectedItemCount: selectedItemCount,
       );
 
@@ -201,6 +199,32 @@ class _CollectionPageState extends State<CollectionPage> {
     }
 
     return null;
+  }
+
+  Widget? _buildBottomBar(BuildContext context) {
+    final isSelecting = context.select<Selection<AvesEntry>?, bool>((v) => v?.isSelecting ?? false);
+    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+    final enableBottomNavigationBar = context.select<Settings, bool>((s) => s.enableBottomNavigationBar);
+
+    final showBottomSelectionBar = isSelecting && !settings.useTvLayout;
+    final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
+
+    Widget? bottomBar;
+    if (showBottomSelectionBar) {
+      bottomBar = CollectionSelectionBar(collection: _collection);
+    } else if (showBottomNavigationBar) {
+      bottomBar = AppBottomNavBar(
+        events: _draggableScrollBarEventStreamController.stream,
+        currentCollection: _collection,
+      );
+    }
+
+    return AnimatedSwitcher(
+      duration: context.select<DurationsData, Duration>((v) => v.iconAnimation),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: bottomBar,
+    );
   }
 
   Future<void> _checkInitHighlight() async {

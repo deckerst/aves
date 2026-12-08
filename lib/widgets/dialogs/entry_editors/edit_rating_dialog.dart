@@ -75,7 +75,7 @@ class _EditEntryRatingDialogState extends State<EditEntryRatingDialog> {
                                       _action = _RatingAction.set;
                                       _rating = thisRating;
                                     }),
-                                behavior: HitTestBehavior.opaque,
+                                behavior: .opaque,
                                 child: Padding(
                                   padding: const EdgeInsets.all(4),
                                   child: Icon(

@@ -16,18 +16,20 @@ enum EntrySetAction {
   map,
   slideshow,
   stats,
-  rescan,
   // selecting
+  rescan,
   share,
   delete,
   restore,
   copy,
   move,
   rename,
+  toggleFavourite,
+  // selecting / export
   convert,
   copyToClipboard,
   exportGpx,
-  toggleFavourite,
+  // selecting / edit
   rotateCCW,
   rotateCW,
   flip,
@@ -43,7 +45,7 @@ enum EntrySetAction {
 }
 
 class EntrySetActions {
-  static const general = <EntrySetAction>[
+  static const appBarGeneral = <EntrySetAction>[
     .changeLayout,
     .select,
     .selectAll,
@@ -51,50 +53,96 @@ class EntrySetActions {
   ];
 
   // `null` items are converted to dividers
-  static const pageBrowsing = <EntrySetAction?>[
-    .searchCollection,
+  static const appBarItemBrowsing = <EntrySetAction?>[
     .toggleLayoutBar,
     .toggleTitleSearch,
-    .addDynamicAlbum,
-    .addShortcut,
-    .setHome,
+    .searchCollection,
     null,
-    .map,
-    .slideshow,
-    .stats,
+    ..._contextBrowsing,
     null,
-    .rescan,
+    ..._filterExport,
+    null,
     .emptyBin,
   ];
 
-  // exclude bin related actions
-  static const collectionEditorBrowsing = <EntrySetAction>[
-    .searchCollection,
+  // `null` items are converted to dividers
+  static const appBarMobileItemSelecting = <EntrySetAction?>[
     .toggleLayoutBar,
     .toggleTitleSearch,
-    .map,
-    .slideshow,
-    .stats,
-    // only available as a quick action
-    .selectAll,
+    .searchCollection,
+    null,
+    ..._contextBrowsing,
   ];
 
   // `null` items are converted to dividers
-  static const pageSelection = <EntrySetAction?>[
+  static const appBarTvItemSelecting = <EntrySetAction?>[
+    .share,
+    .toggleFavourite,
+    null,
+    ..._contextBrowsing,
+  ];
+
+  // `null` items are converted to dividers
+  static const bottomBarSelecting = <EntrySetAction?>[
     .share,
     .delete,
-    .restore,
     .copy,
     .move,
     .rename,
     .toggleFavourite,
-    null,
+    .rescan,
+    .restore,
+    // export and editing actions are in their subsections
+  ];
+
+  static const _contextBrowsing = <EntrySetAction>[
     .map,
     .slideshow,
     .stats,
-    null,
-    .rescan,
-    // export and editing actions are in their subsections
+  ];
+
+  static const _filterExport = <EntrySetAction>[
+    .addDynamicAlbum,
+    .addShortcut,
+    .setHome,
+  ];
+
+  static const _orientationEdition = <EntrySetAction>[
+    .rotateCCW,
+    .rotateCW,
+    .flip,
+  ];
+
+  static const metadataEdition = <EntrySetAction>[
+    .editDate,
+    .editLocation,
+    .editTitleDescription,
+    .editRating,
+    .editTags,
+    .removeMetadata,
+  ];
+
+  static const mediaExport = <EntrySetAction>[
+    .convert,
+    .copyToClipboard,
+    .exportGpx,
+  ];
+
+  static const fab = <EntrySetAction>[
+    .pickCollectionFilters,
+    .pickMultipleMedia,
+  ];
+
+  // quick action editor options
+
+  // exclude bin related actions
+  static const collectionEditorBrowsing = <EntrySetAction>[
+    // only available as a quick action
+    .selectAll,
+    .toggleLayoutBar,
+    .toggleTitleSearch,
+    .searchCollection,
+    ..._contextBrowsing,
   ];
 
   // exclude bin related actions
@@ -105,45 +153,14 @@ class EntrySetActions {
     .move,
     .rename,
     .toggleFavourite,
-    .convert,
-    .copyToClipboard,
-    .exportGpx,
-    .map,
-    .slideshow,
-    .stats,
+    ...mediaExport,
+    ..._contextBrowsing,
     .selectAll,
     // editing actions are in their subsection
   ];
 
   static const collectionEditorSelectionEdit = <EntrySetAction>[
-    .rotateCCW,
-    .rotateCW,
-    .flip,
-    .editDate,
-    .editLocation,
-    .editTitleDescription,
-    .editRating,
-    .editTags,
-    .removeMetadata,
-  ];
-
-  static const edit = <EntrySetAction>[
-    .editDate,
-    .editLocation,
-    .editTitleDescription,
-    .editRating,
-    .editTags,
-    .removeMetadata,
-  ];
-
-  static const export = <EntrySetAction>[
-    .convert,
-    .copyToClipboard,
-    .exportGpx,
-  ];
-
-  static const fab = <EntrySetAction>[
-    .pickCollectionFilters,
-    .pickMultipleMedia,
+    ..._orientationEdition,
+    ...metadataEdition,
   ];
 }

@@ -72,7 +72,7 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
     EntrySetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int itemCount,
+    required int selectableItemCount,
     required int selectedItemCount,
     required bool isTrash,
   }) {
@@ -86,16 +86,15 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
       case .select:
         return appMode.canSelectMedia && !isSelecting;
       case .selectAll:
-        return (isSelecting && selectedItemCount < itemCount) || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
+        return (isSelecting && selectedItemCount < selectableItemCount) || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
       case .selectNone:
-        return isSelecting && selectedItemCount == itemCount;
+        return isSelecting && selectedItemCount == selectableItemCount;
       // browsing
       case .searchCollection:
-        return appMode.canNavigate && !isSelecting && !useTvLayout;
+        return appMode.canNavigate && !useTvLayout;
       case .toggleLayoutBar:
-        return !useTvLayout;
       case .toggleTitleSearch:
-        return !isSelecting && !useTvLayout;
+        return !useTvLayout;
       case .addShortcut:
         return isMain && !isSelecting && !isTrash && device.canPinShortcut;
       case .addDynamicAlbum:
@@ -147,10 +146,10 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
     EntrySetAction action, {
     required bool isSelecting,
     required CollectionLens collection,
+    required int selectableItemCount,
     required int selectedItemCount,
   }) {
-    final itemCount = collection.entryCount;
-    final hasItems = itemCount > 0;
+    final hasItems = selectableItemCount > 0;
     final hasSelection = selectedItemCount > 0;
 
     switch (action) {
@@ -159,12 +158,13 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
       case .select:
         return hasItems;
       case .selectAll:
-        return selectedItemCount < itemCount || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
+        return selectedItemCount < selectableItemCount || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
       case .selectNone:
         return hasSelection;
       case .searchCollection:
-      case .toggleLayoutBar:
       case .toggleTitleSearch:
+        return !isSelecting;
+      case .toggleLayoutBar:
       case .addShortcut:
       case .setHome:
         return true;

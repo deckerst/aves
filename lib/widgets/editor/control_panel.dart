@@ -12,17 +12,12 @@ import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class EditorControlPanel extends StatelessWidget {
-  final AvesEntry entry;
-  final ValueNotifier<EditorAction?> actionNotifier;
-
+class const EditorControlPanel({
+  super.key,
+  required final AvesEntry entry,
+  required final ValueNotifier<EditorAction?> actionNotifier,
+}) extends StatelessWidget {
   static const padding = ViewerButtonRowContent.padding;
-
-  const new({
-    super.key,
-    required this.entry,
-    required this.actionNotifier,
-  });
 
   @override
   Widget build(BuildContext context) {
