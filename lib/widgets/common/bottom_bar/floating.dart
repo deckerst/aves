@@ -4,18 +4,19 @@ import 'dart:math';
 import 'package:aves/widgets/common/basic/draggable_scrollbar/notifications.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const FloatingNavBar({
-    super.key,
-    required final ScrollController? scrollController,
-    required final Stream<DraggableScrollbarEvent> events,
-    required final double childHeight,
-    required final Widget child,
-  }) extends StatefulWidget {
+// wrap child so that it slides off screen from the bottom when scrolling
+class const FloatingBottomBar({
+  super.key,
+  required final ScrollController? scrollController,
+  required final Stream<DraggableScrollbarEvent> events,
+  required final double childHeight,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
-  State<FloatingNavBar> createState() => _FloatingNavBarState();
+  State<FloatingBottomBar> createState() => _FloatingBottomBarState();
 }
 
-class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProviderStateMixin {
+class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTickerProviderStateMixin {
   final Set<StreamSubscription> _subscriptions = {};
   late AnimationController _controller;
   late CurvedAnimation _animation;
@@ -46,7 +47,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
   }
 
   @override
-  void didUpdateWidget(covariant FloatingNavBar oldWidget) {
+  void didUpdateWidget(covariant FloatingBottomBar oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.scrollController != widget.scrollController) {
@@ -63,13 +64,13 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
     super.dispose();
   }
 
-  void _registerWidget(FloatingNavBar widget) {
+  void _registerWidget(FloatingBottomBar widget) {
     _lastOffset = null;
     widget.scrollController?.addListener(_onScrollChanged);
     _subscriptions.add(widget.events.listen(_onDraggableScrollBarEvent));
   }
 
-  void _unregisterWidget(FloatingNavBar widget) {
+  void _unregisterWidget(FloatingBottomBar widget) {
     widget.scrollController?.removeListener(_onScrollChanged);
     _subscriptions
       ..forEach((sub) => sub.cancel())

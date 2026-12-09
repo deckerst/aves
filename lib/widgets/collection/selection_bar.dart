@@ -21,9 +21,9 @@ import 'package:aves/widgets/common/basic/font_size_icon_theme.dart';
 import 'package:aves/widgets/common/basic/popup/container.dart';
 import 'package:aves/widgets/common/basic/popup/expansion_panel.dart';
 import 'package:aves/widgets/common/basic/popup/menu_row.dart';
+import 'package:aves/widgets/common/bottom_bar/common.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/extensions/media_query.dart';
-import 'package:aves/widgets/navigation/nav_bar/nav_bar.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/scheduler.dart';
@@ -69,11 +69,11 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
     return Align(
       alignment: .bottomEnd,
       child: AvesFloatingBar(
-        margin: AppBottomNavBar.getMargin(safeBottomPadding),
+        margin: BottomBarCommon.getMargin(safeBottomPadding),
         builder: (context, backgroundColor, child) {
           return Container(
             color: backgroundColor,
-            height: AppBottomNavBar.barHeight,
+            height: BottomBarCommon.barHeight,
             child: Material(
               // for touch splash circles
               type: MaterialType.transparency,

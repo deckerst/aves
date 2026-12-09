@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:aves/app_mode.dart';
 import 'package:aves/model/filters/filters.dart';
-import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/album.dart';
 import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/services/common/services.dart';
@@ -15,10 +14,11 @@ import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:aves/widgets/common/behaviour/pop/double_back.dart';
 import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/pop/tv_navigation.dart';
+import 'package:aves/widgets/common/bottom_bar/common.dart';
 import 'package:aves/widgets/explorer/body.dart';
 import 'package:aves/widgets/explorer/notifications.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
-import 'package:aves/widgets/navigation/nav_bar/nav_bar.dart';
+import 'package:aves/widgets/navigation/nav_bar.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,33 +119,36 @@ class _ExplorerPageState extends State<ExplorerPage> {
           ),
         );
 
-        return Selector<Settings, bool>(
-          selector: (context, s) => s.enableBottomNavigationBar,
-          builder: (context, enableBottomNavigationBar, child) {
-            final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-            final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
-
-            return NotificationListener<DraggableScrollbarNotification>(
-              onNotification: (notification) {
-                _draggableScrollBarEventStreamController.add(notification.event);
-                return false;
-              },
-              child: AvesScaffold(
-                body: body,
-                drawer: canNavigate ? AppDrawer(currentExplorerPath: path) : null,
-                bottomNavigationBar: showBottomNavigationBar
-                    ? AppBottomNavBar(
-                        events: _draggableScrollBarEventStreamController.stream,
-                      )
-                    : null,
-                resizeToAvoidBottomInset: false,
-                extendBody: true,
-              ),
-            );
+        return NotificationListener<DraggableScrollbarNotification>(
+          onNotification: (notification) {
+            _draggableScrollBarEventStreamController.add(notification.event);
+            return false;
           },
+          child: AvesScaffold(
+            body: body,
+            drawer: _buildDrawer(context, path),
+            bottomNavigationBar: _buildBottomBar(context),
+            resizeToAvoidBottomInset: false,
+            extendBody: true,
+          ),
         );
       },
     );
+  }
+
+  Widget? _buildDrawer(BuildContext context, String? path) {
+    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
+    return canNavigate ? AppDrawer(currentExplorerPath: path) : null;
+  }
+
+  Widget? _buildBottomBar(BuildContext context) {
+    final showBottomNavigationBar = BottomBarCommon.showBottomNavigationBar(context);
+    if (showBottomNavigationBar) {
+      return AppBottomNavBar(
+        events: _draggableScrollBarEventStreamController.stream,
+      );
+    }
+    return null;
   }
 
   void _updateContents() {

@@ -6,11 +6,11 @@ import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/theme/icons.dart';
 import 'package:aves/widgets/collection/loading.dart';
+import 'package:aves/widgets/common/bottom_bar/padding_sliver.dart';
 import 'package:aves/widgets/common/identity/aves_filter_chip.dart';
 import 'package:aves/widgets/common/identity/empty.dart';
 import 'package:aves/widgets/explorer/app_bar.dart';
 import 'package:aves/widgets/explorer/notifications.dart';
-import 'package:aves/widgets/navigation/nav_bar/nav_bar.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -83,7 +83,7 @@ class const ExplorerPageBody({
                             itemCount: contents.length,
                           ),
                         ),
-                  const NavBarPaddingSliver<void>(),
+                  const BottomBarPaddingSliver<void>(),
                 ],
               );
             },

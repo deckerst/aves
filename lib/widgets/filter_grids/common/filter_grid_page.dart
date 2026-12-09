@@ -20,8 +20,9 @@ import 'package:aves/widgets/common/behaviour/pop/double_back.dart';
 import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/pop/tv_navigation.dart';
 import 'package:aves/widgets/common/behaviour/sloppy_scroll_physics.dart';
+import 'package:aves/widgets/common/bottom_bar/common.dart';
+import 'package:aves/widgets/common/bottom_bar/padding_sliver.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/common/extensions/media_query.dart';
 import 'package:aves/widgets/common/grid/item_tracker.dart';
 import 'package:aves/widgets/common/grid/scaling.dart';
 import 'package:aves/widgets/common/grid/sections/fixed/scale_grid.dart';
@@ -44,7 +45,7 @@ import 'package:aves/widgets/filter_grids/common/section_keys.dart';
 import 'package:aves/widgets/filter_grids/common/section_layout.dart';
 import 'package:aves/widgets/filter_grids/common/selection_bar.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
-import 'package:aves/widgets/navigation/nav_bar/nav_bar.dart';
+import 'package:aves/widgets/navigation/nav_bar.dart';
 import 'package:aves/widgets/navigation/tv_rail.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
@@ -170,13 +171,9 @@ class FilterGridPage<T extends CollectionFilter, CSAD extends ChipSetActionDeleg
     return canNavigate ? const AppDrawer() : null;
   }
 
-  Widget? _buildBottomBar(BuildContext context) {
-    final isSelecting = context.select<Selection<FilterGridItem<T>>?, bool>((v) => v?.isSelecting ?? false);
-    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-    final enableBottomNavigationBar = context.select<Settings, bool>((s) => s.enableBottomNavigationBar);
-
-    final showBottomSelectionBar = isSelecting && !settings.useTvLayout;
-    final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
+  Widget _buildBottomBar(BuildContext context) {
+    final showBottomSelectionBar = BottomBarCommon.showBottomSelectionBar<FilterGridItem<T>>(context);
+    final showBottomNavigationBar = BottomBarCommon.showBottomNavigationBar(context);
 
     Widget? bottomBar;
     if (showBottomSelectionBar) {
@@ -673,36 +670,24 @@ class const _FilterScrollView<T extends CollectionFilter>({
     return ValueListenableBuilder<double>(
       valueListenable: appBarHeightNotifier,
       builder: (context, appBarHeight, child) {
-        return Selector<MediaQueryData, double>(
-          selector: (context, mq) => mq.safeBottomPadding,
-          builder: (context, safeBottomPadding, child) {
-            return Selector<Settings, bool>(
-              selector: (context, s) => s.enableBottomNavigationBar,
-              builder: (context, enableBottomNavBar, child) {
-                final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-                final showBottomNavBar = canNavigate && enableBottomNavBar;
-                return DraggableScrollbar(
-                  scrollThumbSize: AvesScrollThumb.thumbSize,
-                  scrollThumbBuilder: AvesScrollThumb.builder(
-                    context: context,
-                    height: AvesScrollThumb.thumbHeight,
-                  ),
-                  controller: scrollController,
-                  padding: EdgeInsets.only(
-                    // padding to keep scroll thumb between app bar above and nav bar below
-                    top: appBarHeight,
-                    bottom: showBottomNavBar ? AppBottomNavBar.getHeightWithMargin(safeBottomPadding) : safeBottomPadding,
-                  ),
-                  labelTextBuilder: (offsetY) => FilterDraggableThumbLabel<T>(
-                    sortFactor: sortFactor,
-                    offsetY: offsetY,
-                  ),
-                  crumbTextBuilder: (offsetY) => const SizedBox(),
-                  child: scrollView,
-                );
-              },
-            );
-          },
+        return DraggableScrollbar(
+          scrollThumbSize: AvesScrollThumb.thumbSize,
+          scrollThumbBuilder: AvesScrollThumb.builder(
+            context: context,
+            height: AvesScrollThumb.thumbHeight,
+          ),
+          controller: scrollController,
+          padding: EdgeInsets.only(
+            // padding to keep scroll thumb between app bar above and bottom bar below
+            top: appBarHeight,
+            bottom: BottomBarCommon.getBottomPadding<FilterGridItem<T>>(context),
+          ),
+          labelTextBuilder: (offsetY) => FilterDraggableThumbLabel<T>(
+            sortFactor: sortFactor,
+            offsetY: offsetY,
+          ),
+          crumbTextBuilder: (offsetY) => const SizedBox(),
+          child: scrollView,
         );
       },
     );
@@ -734,7 +719,7 @@ class const _FilterScrollView<T extends CollectionFilter>({
                     )
                   : SectionedListSliver<FilterGridItem<T>>(),
             ),
-            NavBarPaddingSliver<FilterGridItem<T>>(),
+            BottomBarPaddingSliver<FilterGridItem<T>>(),
             const TvTileGridBottomPaddingSliver(),
           ],
         );

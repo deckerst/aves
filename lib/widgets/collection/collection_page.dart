@@ -21,12 +21,13 @@ import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:aves/widgets/common/behaviour/pop/double_back.dart';
 import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/pop/tv_navigation.dart';
+import 'package:aves/widgets/common/bottom_bar/common.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/identity/aves_fab.dart';
 import 'package:aves/widgets/common/providers/query_provider.dart';
 import 'package:aves/widgets/common/providers/selection_provider.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
-import 'package:aves/widgets/navigation/nav_bar/nav_bar.dart';
+import 'package:aves/widgets/navigation/nav_bar.dart';
 import 'package:aves/widgets/navigation/tv_rail.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
@@ -201,13 +202,9 @@ class _CollectionPageState extends State<CollectionPage> {
     return null;
   }
 
-  Widget? _buildBottomBar(BuildContext context) {
-    final isSelecting = context.select<Selection<AvesEntry>?, bool>((v) => v?.isSelecting ?? false);
-    final canNavigate = context.select<ValueNotifier<AppMode>, bool>((v) => v.value.canNavigate);
-    final enableBottomNavigationBar = context.select<Settings, bool>((s) => s.enableBottomNavigationBar);
-
-    final showBottomSelectionBar = isSelecting && !settings.useTvLayout;
-    final showBottomNavigationBar = canNavigate && enableBottomNavigationBar;
+  Widget _buildBottomBar(BuildContext context) {
+    final showBottomSelectionBar = BottomBarCommon.showBottomSelectionBar<AvesEntry>(context);
+    final showBottomNavigationBar = BottomBarCommon.showBottomNavigationBar(context);
 
     Widget? bottomBar;
     if (showBottomSelectionBar) {
