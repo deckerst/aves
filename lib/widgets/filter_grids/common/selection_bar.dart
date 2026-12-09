@@ -7,11 +7,8 @@ import 'package:aves/model/settings/enums/accessibility_animations.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/view/view.dart';
-import 'package:aves/widgets/common/bars/floating_bar.dart';
 import 'package:aves/widgets/common/basic/font_size_icon_theme.dart';
 import 'package:aves/widgets/common/basic/popup/menu_row.dart';
-import 'package:aves/widgets/common/bottom_bar/common.dart';
-import 'package:aves/widgets/common/extensions/media_query.dart';
 import 'package:aves/widgets/filter_grids/common/action_delegates/chip_set.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
@@ -20,49 +17,31 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class const FilterGridSelectionBar<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>>({
+class const FilterGridSelectionBarContent<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>>({
   super.key,
   required final CSAD actionDelegate,
 }) extends StatefulWidget {
   @override
-  State<FilterGridSelectionBar<T, CSAD>> createState() => _FilterGridSelectionBarState<T, CSAD>();
+  State<FilterGridSelectionBarContent<T, CSAD>> createState() => _FilterGridSelectionBarContentState<T, CSAD>();
 }
 
-class _FilterGridSelectionBarState<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>> extends State<FilterGridSelectionBar<T, CSAD>> {
+class _FilterGridSelectionBarContentState<T extends CollectionFilter, CSAD extends ChipSetActionDelegate<T>> extends State<FilterGridSelectionBarContent<T, CSAD>> {
   static const double _mobileActionRowPadding = 4;
   static const double _mobileActionIntraPadding = 4;
 
   @override
   Widget build(BuildContext context) {
-    final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
-    return Align(
-      alignment: .bottomEnd,
-      child: AvesFloatingBar(
-        margin: BottomBarCommon.getMargin(safeBottomPadding),
-        builder: (context, backgroundColor, child) {
-          return Container(
-            color: backgroundColor,
-            height: BottomBarCommon.barHeight,
-            child: Material(
-              // for touch splash circles
-              type: MaterialType.transparency,
-              child: child,
-            ),
+    return FontSizeIconTheme(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final selection = context.watch<Selection<FilterGridItem<T>>>();
+          return Row(
+            mainAxisSize: .min,
+            children: [
+              ..._buildActions(context, selection, widget.actionDelegate),
+            ],
           );
         },
-        child: FontSizeIconTheme(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final selection = context.watch<Selection<FilterGridItem<T>>>();
-              return Row(
-                mainAxisSize: .min,
-                children: [
-                  ..._buildActions(context, selection, widget.actionDelegate),
-                ],
-              );
-            },
-          ),
-        ),
       ),
     );
   }

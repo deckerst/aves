@@ -7,6 +7,7 @@ class const MultiCrossFader({
   final Curve sizeCurve = Curves.linear,
   final AlignmentGeometry alignment = Alignment.topCenter,
   final AnimatedCrossFadeBuilder layoutBuilder = AnimatedCrossFade.defaultLayoutBuilder,
+  final bool Function(Widget oldWidget, Widget newWidget)? shouldCross,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -27,7 +28,8 @@ class _MultiCrossFaderState extends State<MultiCrossFader> {
   @override
   void didUpdateWidget(covariant MultiCrossFader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.child == _first) {
+    final shouldCross = widget.shouldCross?.call(oldWidget, widget) ?? (oldWidget.child == _first);
+    if (shouldCross) {
       _second = widget.child;
       _fadeState = CrossFadeState.showSecond;
     } else {

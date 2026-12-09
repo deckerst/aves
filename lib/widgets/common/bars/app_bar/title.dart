@@ -1,15 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-class InteractiveAppBarTitle extends StatelessWidget {
-  final GestureTapCallback? onTap;
-  final Widget child;
-
-  const new({
-    super.key,
-    this.onTap,
-    required this.child,
-  });
-
+class const InteractiveAppBarTitle({
+  super.key,
+  final GestureTapCallback? onTap,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);

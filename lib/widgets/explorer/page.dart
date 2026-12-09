@@ -8,13 +8,14 @@ import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/utils/android_file_utils.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
+import 'package:aves/widgets/common/bars/bottom_bar/bottom_bar.dart';
+import 'package:aves/widgets/common/bars/bottom_bar/common.dart';
 import 'package:aves/widgets/common/basic/draggable_scrollbar/notifications.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
 import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:aves/widgets/common/behaviour/pop/double_back.dart';
 import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/pop/tv_navigation.dart';
-import 'package:aves/widgets/common/bottom_bar/common.dart';
 import 'package:aves/widgets/explorer/body.dart';
 import 'package:aves/widgets/explorer/notifications.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
@@ -144,8 +145,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
   Widget? _buildBottomBar(BuildContext context) {
     final showBottomNavigationBar = BottomBarCommon.showBottomNavigationBar(context);
     if (showBottomNavigationBar) {
-      return AppBottomNavBar(
-        events: _draggableScrollBarEventStreamController.stream,
+      return AppBottomBar.floating(
+        scrollEvents: _draggableScrollBarEventStreamController.stream,
+        content: const NavBarContent(),
       );
     }
     return null;

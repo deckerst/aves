@@ -12,6 +12,9 @@ import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/theme/colors.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/collection/loading.dart';
+import 'package:aves/widgets/common/bars/bottom_bar/bottom_bar.dart';
+import 'package:aves/widgets/common/bars/bottom_bar/common.dart';
+import 'package:aves/widgets/common/bars/bottom_bar/padding_sliver.dart';
 import 'package:aves/widgets/common/basic/draggable_scrollbar/notifications.dart';
 import 'package:aves/widgets/common/basic/draggable_scrollbar/scrollbar.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
@@ -20,8 +23,6 @@ import 'package:aves/widgets/common/behaviour/pop/double_back.dart';
 import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/pop/tv_navigation.dart';
 import 'package:aves/widgets/common/behaviour/sloppy_scroll_physics.dart';
-import 'package:aves/widgets/common/bottom_bar/common.dart';
-import 'package:aves/widgets/common/bottom_bar/padding_sliver.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
 import 'package:aves/widgets/common/grid/item_tracker.dart';
 import 'package:aves/widgets/common/grid/scaling.dart';
@@ -172,30 +173,22 @@ class FilterGridPage<T extends CollectionFilter, CSAD extends ChipSetActionDeleg
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    final showBottomSelectionBar = BottomBarCommon.showBottomSelectionBar<FilterGridItem<T>>(context);
-    final showBottomNavigationBar = BottomBarCommon.showBottomNavigationBar(context);
-
-    Widget? bottomBar;
-    if (showBottomSelectionBar) {
-      bottomBar = FilterGridSelectionBar<T, CSAD>(
-        actionDelegate: actionDelegate,
+    if (BottomBarCommon.showBottomSelectionBar<FilterGridItem<T>>(context)) {
+      return AppBottomBar.pinned(
+        content: FilterGridSelectionBarContent<T, CSAD>(
+          actionDelegate: actionDelegate,
+        ),
       );
-    } else if (showBottomNavigationBar) {
-      bottomBar = AppBottomNavBar(
-        events: _draggableScrollBarEventStreamController.stream,
-      );
-    } else {
-      // dummy widget so that `AnimatedSwitcher` takes no space,
-      // and FAB is displayed at the bottom as expected
-      bottomBar = const SizedBox();
     }
 
-    return AnimatedSwitcher(
-      duration: context.select<DurationsData, Duration>((v) => v.iconAnimation),
-      switchInCurve: Curves.easeInOutCubic,
-      switchOutCurve: Curves.easeInOutCubic,
-      child: bottomBar,
-    );
+    if (BottomBarCommon.showBottomNavigationBar(context)) {
+      return AppBottomBar.floating(
+        scrollEvents: _draggableScrollBarEventStreamController.stream,
+        content: const NavBarContent(),
+      );
+    }
+
+    return AppBottomBar.empty;
   }
 }
 

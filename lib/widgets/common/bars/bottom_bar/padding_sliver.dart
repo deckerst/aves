@@ -1,4 +1,4 @@
-import 'package:aves/widgets/common/bottom_bar/common.dart';
+import 'package:aves/widgets/common/bars/bottom_bar/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const BottomBarPaddingSliver<T>({super.key}) extends StatelessWidget {

@@ -74,6 +74,7 @@ class ADurations {
 @immutable
 class const DurationsData({
   // common animations
+  final Duration barContentAnimation = const Duration(milliseconds: 400),
   final Duration expansionTileAnimation = const Duration(milliseconds: 200),
   final Duration formTransition = const Duration(milliseconds: 200),
   final Duration formTextStyleTransition = const Duration(milliseconds: 800),
@@ -95,6 +96,7 @@ class const DurationsData({
 
   factory noAnimation() {
     return DurationsData(
+      barContentAnimation: Duration.zero,
       // as of Flutter v2.5.1, `ExpansionPanelList` throws if animation duration is zero
       expansionTileAnimation: const Duration(microseconds: 1),
       formTransition: Duration.zero,

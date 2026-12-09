@@ -8,7 +8,8 @@ import 'package:material_ui/material_ui.dart';
 class const FloatingBottomBar({
   super.key,
   required final ScrollController? scrollController,
-  required final Stream<DraggableScrollbarEvent> events,
+  // enabled if `scrollEvents` are provided
+  required final Stream<DraggableScrollbarEvent>? scrollEvents,
   required final double childHeight,
   required final Widget child,
 }) extends StatefulWidget {
@@ -49,11 +50,8 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
   @override
   void didUpdateWidget(covariant FloatingBottomBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.scrollController != widget.scrollController) {
-      _unregisterWidget(oldWidget);
-      _registerWidget(widget);
-    }
+    _unregisterWidget(oldWidget);
+    _registerWidget(widget);
   }
 
   @override
@@ -66,8 +64,11 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
 
   void _registerWidget(FloatingBottomBar widget) {
     _lastOffset = null;
-    widget.scrollController?.addListener(_onScrollChanged);
-    _subscriptions.add(widget.events.listen(_onDraggableScrollBarEvent));
+    final scrollEvents = widget.scrollEvents;
+    if (scrollEvents != null) {
+      widget.scrollController?.addListener(_onScrollChanged);
+      _subscriptions.add(scrollEvents.listen(_onDraggableScrollBarEvent));
+    }
   }
 
   void _unregisterWidget(FloatingBottomBar widget) {

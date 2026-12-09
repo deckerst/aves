@@ -3,10 +3,10 @@ import 'dart:math';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/aves_app.dart';
-import 'package:aves/widgets/common/bars/floating_bar.dart';
 import 'package:aves/widgets/common/basic/font_size_icon_theme.dart';
 import 'package:aves/widgets/common/basic/gestures/ink_well.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
+import 'package:aves/widgets/common/identity/aves_page_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -86,11 +86,11 @@ class const AvesAppBar({
           bottom: false,
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: AvesApp.themeSystemOverlayStyle(theme),
-            child: AvesFloatingBar(
+            child: AvesPageBar(
               margin: margin,
-              builder: (context, backgroundColor, child) {
+              builder: (context, child) {
                 return Material(
-                  color: backgroundColor,
+                  type: .transparency,
                   child: AInkResponse(
                     // absorb taps while providing visual feedback
                     onTap: () {},

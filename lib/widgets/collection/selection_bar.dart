@@ -16,14 +16,11 @@ import 'package:aves/widgets/common/action_controls/quick_choosers/move_button.d
 import 'package:aves/widgets/common/action_controls/quick_choosers/rate_button.dart';
 import 'package:aves/widgets/common/action_controls/quick_choosers/tag_button.dart';
 import 'package:aves/widgets/common/action_controls/togglers/favourite.dart';
-import 'package:aves/widgets/common/bars/floating_bar.dart';
 import 'package:aves/widgets/common/basic/font_size_icon_theme.dart';
 import 'package:aves/widgets/common/basic/popup/container.dart';
 import 'package:aves/widgets/common/basic/popup/expansion_panel.dart';
 import 'package:aves/widgets/common/basic/popup/menu_row.dart';
-import 'package:aves/widgets/common/bottom_bar/common.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/common/extensions/media_query.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/scheduler.dart';
@@ -31,15 +28,15 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class const CollectionSelectionBar({
+class const CollectionSelectionBarContent({
   super.key,
   required final CollectionLens collection,
 }) extends StatefulWidget {
   @override
-  State<CollectionSelectionBar> createState() => _CollectionSelectionBarState();
+  State<CollectionSelectionBarContent> createState() => _CollectionSelectionBarContentState();
 }
 
-class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
+class _CollectionSelectionBarContentState extends State<CollectionSelectionBarContent> {
   late final int _selectableItemCount;
   final EntrySetActionDelegate _actionDelegate = EntrySetActionDelegate();
   final ValueNotifier<String?> _actionPopupExpandedNotifier = ValueNotifier(null);
@@ -65,35 +62,17 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
 
   @override
   Widget build(BuildContext context) {
-    final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
-    return Align(
-      alignment: .bottomEnd,
-      child: AvesFloatingBar(
-        margin: BottomBarCommon.getMargin(safeBottomPadding),
-        builder: (context, backgroundColor, child) {
-          return Container(
-            color: backgroundColor,
-            height: BottomBarCommon.barHeight,
-            child: Material(
-              // for touch splash circles
-              type: MaterialType.transparency,
-              child: child,
-            ),
+    return FontSizeIconTheme(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final selection = context.watch<Selection<AvesEntry>>();
+          return Row(
+            mainAxisSize: .min,
+            children: [
+              ..._buildActions(context, selection, constraints.maxWidth),
+            ],
           );
         },
-        child: FontSizeIconTheme(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final selection = context.watch<Selection<AvesEntry>>();
-              return Row(
-                mainAxisSize: .min,
-                children: [
-                  ..._buildActions(context, selection, constraints.maxWidth),
-                ],
-              );
-            },
-          ),
-        ),
       ),
     );
   }
@@ -137,12 +116,15 @@ class _CollectionSelectionBarState extends State<CollectionSelectionBar> {
     required bool Function(EntrySetAction action) isVisible,
     required bool Function(EntrySetAction action) canApply,
   }) {
-    final iconButtonWidth = CollectionAppBar.iconButtonWidth(context);
-    final availableCount = ((maxWidth - _mobileActionRowPadding * 2 + _mobileActionIntraPadding) / (iconButtonWidth + _mobileActionIntraPadding)).floor();
-    final quickActionMaxCount = availableCount - 1;
+    int? quickActionMaxCount;
+    if (maxWidth.isFinite) {
+      final iconButtonWidth = CollectionAppBar.iconButtonWidth(context);
+      final availableCount = ((maxWidth - _mobileActionRowPadding * 2 + _mobileActionIntraPadding) / (iconButtonWidth + _mobileActionIntraPadding)).floor();
+      quickActionMaxCount = availableCount - 1;
+    }
 
     final preferredQuickActions = isTrash ? CollectionAppBar.trashSelectionQuickActions : settings.collectionSelectionQuickActions;
-    final displayedQuickActions = preferredQuickActions.where(isVisible).take(max(0, quickActionMaxCount)).toList();
+    final displayedQuickActions = preferredQuickActions.where(isVisible).take(max(0, quickActionMaxCount ?? preferredQuickActions.length)).toList();
 
     final selectedItemCount = selection.selectedItemCount;
     final hasSelection = selectedItemCount > 0;

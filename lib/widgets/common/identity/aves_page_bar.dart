@@ -8,19 +8,19 @@ import 'package:aves/widgets/common/fx/blurred.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class const AvesFloatingBar({
+class const AvesPageBar({
   super.key,
   required final EdgeInsets margin,
-  required final Widget Function(BuildContext context, Color backgroundColor, Widget? child) builder,
+  required final Widget Function(BuildContext context, Widget? child) builder,
   final Widget? child,
 }) extends StatefulWidget {
   static const borderRadius = BorderRadius.all(Radius.circular(8));
 
   @override
-  State<AvesFloatingBar> createState() => _AvesFloatingBarState();
+  State<AvesPageBar> createState() => _AvesPageBarState();
 }
 
-class _AvesFloatingBarState extends State<AvesFloatingBar> with RouteAware {
+class _AvesPageBarState extends State<AvesPageBar> with RouteAware {
   // prevent expensive blurring when the current page is hidden
   final ValueNotifier<bool> _isBlurAllowedNotifier = ValueNotifier(true);
   Timer? _blurBlockTimer;
@@ -71,21 +71,22 @@ class _AvesFloatingBarState extends State<AvesFloatingBar> with RouteAware {
       valueListenable: _isBlurAllowedNotifier,
       builder: (context, isBlurAllowed, child) {
         final blurred = isBlurAllowed && context.select<Settings, bool>((v) => v.enableBlurEffect);
+        final effectiveBackgroundColor = blurred ? backgroundColor.withValues(alpha: .85) : backgroundColor;
+
         return Container(
           foregroundDecoration: BoxDecoration(
             border: Border.all(
               color: theme.dividerColor,
             ),
-            borderRadius: AvesFloatingBar.borderRadius,
+            borderRadius: AvesPageBar.borderRadius,
           ),
           margin: widget.margin,
           child: BlurredRRect(
             enabled: blurred,
-            borderRadius: AvesFloatingBar.borderRadius,
-            child: widget.builder(
-              context,
-              blurred ? backgroundColor.withValues(alpha: .85) : backgroundColor,
-              widget.child,
+            borderRadius: AvesPageBar.borderRadius,
+            child: ColoredBox(
+              color: effectiveBackgroundColor,
+              child: widget.builder(context, widget.child),
             ),
           ),
         );
