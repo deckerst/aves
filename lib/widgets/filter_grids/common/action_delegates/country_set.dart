@@ -10,11 +10,7 @@ import 'package:aves/widgets/filter_grids/states_page.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-class CountryChipSetActionDelegate extends ChipSetActionDelegate<LocationFilter> {
-  final Iterable<FilterGridItem<LocationFilter>> _items;
-
-  new(Iterable<FilterGridItem<LocationFilter>> items) : _items = items;
-
+class CountryChipSetActionDelegate(final Iterable<FilterGridItem<LocationFilter>> _items) extends ChipSetActionDelegate<LocationFilter> {
   @override
   Iterable<FilterGridItem<LocationFilter>> get allItems => _items;
 
@@ -38,7 +34,6 @@ class CountryChipSetActionDelegate extends ChipSetActionDelegate<LocationFilter>
     ChipSetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int itemCount,
     required Set<LocationFilter> selectedFilters,
   }) {
     switch (action) {
@@ -49,7 +44,6 @@ class CountryChipSetActionDelegate extends ChipSetActionDelegate<LocationFilter>
           action,
           appMode: appMode,
           isSelecting: isSelecting,
-          itemCount: itemCount,
           selectedFilters: selectedFilters,
         );
     }
@@ -59,7 +53,7 @@ class CountryChipSetActionDelegate extends ChipSetActionDelegate<LocationFilter>
   bool canApply(
     ChipSetAction action, {
     required bool isSelecting,
-    required int itemCount,
+    required int selectableItemCount,
     required Set<LocationFilter> selectedFilters,
   }) {
     switch (action) {
@@ -69,7 +63,7 @@ class CountryChipSetActionDelegate extends ChipSetActionDelegate<LocationFilter>
         return super.canApply(
           action,
           isSelecting: isSelecting,
-          itemCount: itemCount,
+          selectableItemCount: selectableItemCount,
           selectedFilters: selectedFilters,
         );
     }

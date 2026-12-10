@@ -2,8 +2,7 @@ enum EntrySetAction {
   // general
   changeLayout,
   select,
-  selectAll,
-  selectNone,
+  selectAllNone,
   // browsing
   searchCollection,
   toggleLayoutBar,
@@ -48,8 +47,7 @@ class EntrySetActions {
   static const appBarGeneral = <EntrySetAction>[
     .changeLayout,
     .select,
-    .selectAll,
-    .selectNone,
+    .selectAllNone,
   ];
 
   // `null` items are converted to dividers
@@ -75,11 +73,11 @@ class EntrySetActions {
   // `null` items are converted to dividers
   static const bottomBarSelecting = <EntrySetAction?>[
     .share,
-    .delete,
-    .copy,
-    .move,
-    .rename,
     .toggleFavourite,
+    .move,
+    .copy,
+    .delete,
+    .rename,
     .rescan,
     .restore,
     // export and editing actions are in their subsections
@@ -128,7 +126,7 @@ class EntrySetActions {
   // exclude bin related actions
   static const collectionEditorBrowsing = <EntrySetAction>[
     // only available as a quick action
-    .selectAll,
+    .selectAllNone,
     .toggleLayoutBar,
     .toggleTitleSearch,
     .searchCollection,
@@ -138,14 +136,12 @@ class EntrySetActions {
   // exclude bin related actions
   static const collectionEditorSelectionRegular = <EntrySetAction>[
     .share,
-    .delete,
-    .copy,
-    .move,
-    .rename,
     .toggleFavourite,
+    .move,
+    .copy,
+    .delete,
+    .rename,
     ...mediaExport,
-    ..._contextBrowsing,
-    .selectAll,
     // editing actions are in their subsection
   ];
 

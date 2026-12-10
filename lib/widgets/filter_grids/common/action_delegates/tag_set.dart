@@ -23,11 +23,7 @@ import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class TagChipSetActionDelegate extends ChipSetActionDelegate<TagBaseFilter> {
-  final Iterable<FilterGridItem<TagBaseFilter>> _items;
-
-  new(Iterable<FilterGridItem<TagBaseFilter>> items) : _items = items;
-
+class TagChipSetActionDelegate(final Iterable<FilterGridItem<TagBaseFilter>> _items) extends ChipSetActionDelegate<TagBaseFilter> {
   @override
   Iterable<FilterGridItem<TagBaseFilter>> get allItems => _items;
 
@@ -63,7 +59,6 @@ class TagChipSetActionDelegate extends ChipSetActionDelegate<TagBaseFilter> {
     ChipSetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int itemCount,
     required Set<TagBaseFilter> selectedFilters,
   }) {
     final isMain = appMode == .main;
@@ -83,7 +78,6 @@ class TagChipSetActionDelegate extends ChipSetActionDelegate<TagBaseFilter> {
           action,
           appMode: appMode,
           isSelecting: isSelecting,
-          itemCount: itemCount,
           selectedFilters: selectedFilters,
         );
     }
@@ -93,7 +87,7 @@ class TagChipSetActionDelegate extends ChipSetActionDelegate<TagBaseFilter> {
   bool canApply(
     ChipSetAction action, {
     required bool isSelecting,
-    required int itemCount,
+    required int selectableItemCount,
     required Set<TagBaseFilter> selectedFilters,
   }) {
     switch (action) {
@@ -103,7 +97,7 @@ class TagChipSetActionDelegate extends ChipSetActionDelegate<TagBaseFilter> {
         return super.canApply(
           action,
           isSelecting: isSelecting,
-          itemCount: itemCount,
+          selectableItemCount: selectableItemCount,
           selectedFilters: selectedFilters,
         );
     }

@@ -11,6 +11,7 @@ import 'package:aves/model/source/collection_source.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/aves_app.dart';
+import 'package:aves/widgets/common/action_controls/togglers/select_all_none.dart';
 import 'package:aves/widgets/common/action_controls/togglers/title_search.dart';
 import 'package:aves/widgets/common/bars/app_bar/app_bar.dart';
 import 'package:aves/widgets/common/bars/app_bar/subtitle.dart';
@@ -51,9 +52,20 @@ class const FilterGridAppBar<T extends CollectionFilter, CSAD extends ChipSetAct
   @override
   State<FilterGridAppBar<T, CSAD>> createState() => _FilterGridAppBarState<T, CSAD>();
 
-  static PopupMenuEntry<ChipSetAction> toMenuItem(BuildContext context, ChipSetAction action, {required bool enabled}) {
+  static PopupMenuEntry<ChipSetAction> toMenuItem<T extends CollectionFilter>(
+    BuildContext context,
+    ChipSetAction action, {
+    required bool enabled,
+    required int selectableItemCount,
+  }) {
     late Widget child;
     switch (action) {
+      case .selectAllNone:
+        child = SelectAllNoneToggler(
+          selectableItemCount: selectableItemCount,
+          selectedItemCount: context.read<Selection<FilterGridItem<T>>?>()?.selectedItemCount ?? 0,
+          isMenuItem: true,
+        );
       case .toggleTitleSearch:
         child = TitleSearchToggler(
           queryEnabled: context.read<Query>().enabled,
@@ -299,7 +311,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
     Selection<FilterGridItem<T>> selection,
     CSAD actionDelegate,
   ) {
-    final itemCount = actionDelegate.allItems.length;
+    final selectableItemCount = actionDelegate.allItems.length;
     final isSelecting = selection.isSelecting;
     final selectedFilters = selection.selectedItems.map((v) => v.filter).toSet();
 
@@ -307,13 +319,12 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      itemCount: itemCount,
       selectedFilters: selectedFilters,
     );
     bool canApply(ChipSetAction action) => actionDelegate.canApply(
       action,
       isSelecting: isSelecting,
-      itemCount: itemCount,
+      selectableItemCount: selectableItemCount,
       selectedFilters: selectedFilters,
     );
 
@@ -321,6 +332,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
         ? _buildTelevisionActions(
             context: context,
             selection: selection,
+            selectableItemCount: selectableItemCount,
             isVisible: isVisible,
             canApply: canApply,
             actionDelegate: actionDelegate,
@@ -328,6 +340,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
         : _buildMobileActions(
             context: context,
             selection: selection,
+            selectableItemCount: selectableItemCount,
             isVisible: isVisible,
             canApply: canApply,
             actionDelegate: actionDelegate,
@@ -337,6 +350,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
   List<Widget> _buildTelevisionActions({
     required BuildContext context,
     required Selection<FilterGridItem<T>> selection,
+    required int selectableItemCount,
     required bool Function(ChipSetAction action) isVisible,
     required bool Function(ChipSetAction action) canApply,
     required CSAD actionDelegate,
@@ -356,7 +370,12 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
           enabled: enabled,
           focusNode: focusNode,
         ),
-        captionText: _buildButtonCaption(context, action, enabled: enabled),
+        captionText: _buildButtonCaption(
+          context,
+          action,
+          enabled: enabled,
+          selectableItemCount: selectableItemCount,
+        ),
         onPressed: enabled ? () => actionDelegate.onActionSelected(context, action) : null,
       );
     }).toList();
@@ -365,6 +384,7 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
   List<Widget> _buildMobileActions({
     required BuildContext context,
     required Selection<FilterGridItem<T>> selection,
+    required int selectableItemCount,
     required bool Function(ChipSetAction action) isVisible,
     required bool Function(ChipSetAction action) canApply,
     required CSAD actionDelegate,
@@ -380,7 +400,12 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
         final generalMenuItems = ChipSetActions.appBarGeneral
             .where(isVisible)
             .map(
-              (action) => FilterGridAppBar.toMenuItem(context, action, enabled: canApply(action)),
+              (action) => FilterGridAppBar.toMenuItem<T>(
+                context,
+                action,
+                enabled: canApply(action),
+                selectableItemCount: selectableItemCount,
+              ),
             );
 
         final contextualMenuActions = ChipSetActions.appBarItemBrowsing.where(showInMenu).fold(<ChipSetAction?>[], (prev, v) {
@@ -398,7 +423,12 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
             ...contextualMenuActions.map(
               (action) {
                 if (action == null) return const PopupMenuDivider();
-                return FilterGridAppBar.toMenuItem(context, action, enabled: canApply(action));
+                return FilterGridAppBar.toMenuItem<T>(
+                  context,
+                  action,
+                  enabled: canApply(action),
+                  selectableItemCount: selectableItemCount,
+                );
               },
             ),
           ],
@@ -470,8 +500,15 @@ class _FilterGridAppBarState<T extends CollectionFilter, CSAD extends ChipSetAct
     BuildContext context,
     ChipSetAction action, {
     required bool enabled,
+    required int selectableItemCount,
   }) {
     switch (action) {
+      case .selectAllNone:
+        return SelectAllNoneTogglerCaption(
+          selectableItemCount: selectableItemCount,
+          selectedItemCount: context.read<Selection<FilterGridItem<T>>?>()?.selectedItemCount ?? 0,
+          enabled: enabled,
+        );
       case .toggleTitleSearch:
         return TitleSearchTogglerCaption(
           enabled: enabled,

@@ -222,7 +222,6 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
     Selection<FilterGridItem<AlbumBaseFilter>> selection,
     AlbumChipSetActionDelegate actionDelegate,
   ) {
-    final itemCount = actionDelegate.allItems.length;
     final isSelecting = selection.isSelecting;
     final selectedFilters = selection.selectedItems.map((v) => v.filter).toSet();
 
@@ -230,7 +229,6 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      itemCount: itemCount,
       selectedFilters: selectedFilters,
     );
 
@@ -256,6 +254,7 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
           )
         : _buildMobileActions(
             context: context,
+            selectableItemCount: actionDelegate.allItems.length,
             isVisible: isVisible,
             onActionSelected: onActionSelected,
           );
@@ -279,6 +278,7 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
 
   List<Widget> _buildMobileActions({
     required BuildContext context,
+    required int selectableItemCount,
     required bool Function(ChipSetAction action) isVisible,
     required void Function(ChipSetAction action) onActionSelected,
   }) {
@@ -315,7 +315,12 @@ class _AlbumPickPageState extends State<_AlbumPickPage> with FeedbackMixin, Vaul
         itemBuilder: (context) {
           return menuActions.where((v) => v == null || isVisible(v)).map((action) {
             if (action == null) return const PopupMenuDivider();
-            return FilterGridAppBar.toMenuItem(context, action, enabled: true);
+            return FilterGridAppBar.toMenuItem<AlbumBaseFilter>(
+              context,
+              action,
+              enabled: true,
+              selectableItemCount: selectableItemCount,
+            );
           }).toList();
         },
         onSelected: (action) async {

@@ -72,10 +72,8 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
     ChipSetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int itemCount,
     required Set<T> selectedFilters,
   }) {
-    final selectedItemCount = selectedFilters.length;
     final hasSelection = selectedFilters.isNotEmpty;
     final isMain = appMode == .main;
     final useTvLayout = settings.useTvLayout;
@@ -85,15 +83,13 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
         return true;
       case .select:
         return appMode.canSelectFilter && !isSelecting;
-      case .selectAll:
-        return isSelecting && selectedItemCount < itemCount;
-      case .selectNone:
-        return isSelecting && selectedItemCount == itemCount;
+      case .selectAllNone:
+        return isSelecting;
       // browsing
       case .searchCollection:
-        return !useTvLayout && appMode.canNavigate && !isSelecting;
+        return appMode.canNavigate && !useTvLayout;
       case .toggleTitleSearch:
-        return !useTvLayout && !isSelecting;
+        return !useTvLayout;
       case .createGroup:
       case .createAlbum:
       case .createVault:
@@ -130,23 +126,24 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
   bool canApply(
     ChipSetAction action, {
     required bool isSelecting,
-    required int itemCount,
+    required int selectableItemCount,
     required Set<T> selectedFilters,
   }) {
     final selectedItemCount = selectedFilters.length;
-    final hasItems = itemCount > 0;
+    final hasItems = selectableItemCount > 0;
     final hasSelection = selectedItemCount > 0;
 
     switch (action) {
       // general
-      case .select:
-        return hasItems;
       case .changeLayout:
-      case .selectAll:
-      case .selectNone:
+        return true;
+      case .select:
+      case .selectAllNone:
+        return hasItems;
       // browsing
       case .searchCollection:
       case .toggleTitleSearch:
+        return !isSelecting;
       case .createGroup:
       case .createAlbum:
       case .createVault:
@@ -183,10 +180,8 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
         configureView(context);
       case .select:
         context.read<Selection<FilterGridItem<T>>>().select();
-      case .selectAll:
-        context.read<Selection<FilterGridItem<T>>>().addToSelection(allItems);
-      case .selectNone:
-        context.read<Selection<FilterGridItem<T>>>().clearSelection();
+      case .selectAllNone:
+        _selectAllNone(context);
       // browsing
       case .searchCollection:
         _goToSearch(context);
@@ -297,6 +292,17 @@ abstract class ChipSetActionDelegate<T extends CollectionFilter> with FeedbackMi
       sortFactor = value.$2;
       sectionFactor = value.$3;
       sortReverse = value.$4;
+    }
+  }
+
+  void _selectAllNone(BuildContext context) {
+    final selectableItems = allItems;
+    final selection = context.read<Selection<FilterGridItem<T>>>();
+    final selectableItemCount = selectableItems.length;
+    if (selectableItemCount == 0 || selection.selectedItemCount < selectableItemCount) {
+      selection.addToSelection(selectableItems);
+    } else {
+      selection.clearSelection();
     }
   }
 

@@ -86,8 +86,6 @@ class _CollectionSelectionBarContentState extends State<CollectionSelectionBarCo
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      selectableItemCount: _selectableItemCount,
-      selectedItemCount: selectedItemCount,
       isTrash: isTrash,
     );
     bool canApply(EntrySetAction action) => _actionDelegate.canApply(

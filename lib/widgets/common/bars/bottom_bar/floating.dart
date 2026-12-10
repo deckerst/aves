@@ -52,6 +52,11 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
     super.didUpdateWidget(oldWidget);
     _unregisterWidget(oldWidget);
     _registerWidget(widget);
+
+    if (widget.scrollEvents == null) {
+      // reset position to pinned
+      _controller.reverse();
+    }
   }
 
   @override

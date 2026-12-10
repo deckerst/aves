@@ -2,8 +2,7 @@ enum ChipSetAction {
   // general
   changeLayout,
   select,
-  selectAll,
-  selectNone,
+  selectAllNone,
   // browsing
   searchCollection,
   toggleTitleSearch,
@@ -34,8 +33,7 @@ class ChipSetActions {
   static const appBarGeneral = <ChipSetAction>[
     .changeLayout,
     .select,
-    .selectAll,
-    .selectNone,
+    .selectAllNone,
   ];
 
   // `null` items are converted to dividers

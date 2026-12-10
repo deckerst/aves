@@ -51,7 +51,7 @@ class _FilterGridSelectionBarContentState<T extends CollectionFilter, CSAD exten
     Selection<FilterGridItem<T>> selection,
     CSAD actionDelegate,
   ) {
-    final itemCount = actionDelegate.allItems.length;
+    final selectableItemCount = actionDelegate.allItems.length;
     final appMode = context.watch<ValueNotifier<AppMode>>().value;
     const isSelecting = true; // make it stable for visibility transition
     final selectedFilters = selection.selectedItems.map((v) => v.filter).toSet();
@@ -60,13 +60,12 @@ class _FilterGridSelectionBarContentState<T extends CollectionFilter, CSAD exten
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      itemCount: itemCount,
       selectedFilters: selectedFilters,
     );
     bool canApply(ChipSetAction action) => actionDelegate.canApply(
       action,
       isSelecting: isSelecting,
-      itemCount: itemCount,
+      selectableItemCount: selectableItemCount,
       selectedFilters: selectedFilters,
     );
 

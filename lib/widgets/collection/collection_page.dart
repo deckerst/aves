@@ -171,15 +171,12 @@ class _CollectionPageState extends State<CollectionPage> {
   Widget? _buildFab(BuildContext context) {
     final (isSelecting, selectedItemCount) = context.select<Selection<AvesEntry>, (bool, int)>((v) => (v.isSelecting, v.selectedItemCount));
 
-    final selectableItemCount = _collection.selectableEntryCount;
     final actionDelegate = EntrySetActionDelegate();
     final action = EntrySetActions.fab.firstWhereOrNull((action) {
       return actionDelegate.isVisible(
         action,
         appMode: context.watch<ValueNotifier<AppMode>>().value,
         isSelecting: isSelecting,
-        selectableItemCount: selectableItemCount,
-        selectedItemCount: selectedItemCount,
         isTrash: _collection.filters.contains(TrashFilter.instance),
       );
     });
@@ -189,7 +186,7 @@ class _CollectionPageState extends State<CollectionPage> {
         action,
         isSelecting: isSelecting,
         collection: _collection,
-        selectableItemCount: selectableItemCount,
+        selectableItemCount: _collection.selectableEntryCount,
         selectedItemCount: selectedItemCount,
       );
 

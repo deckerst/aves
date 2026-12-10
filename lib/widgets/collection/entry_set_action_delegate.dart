@@ -72,8 +72,6 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
     EntrySetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int selectableItemCount,
-    required int selectedItemCount,
     required bool isTrash,
   }) {
     final canWrite = !settings.isReadOnly;
@@ -85,10 +83,8 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
         return true;
       case .select:
         return appMode.canSelectMedia && !isSelecting;
-      case .selectAll:
-        return (isSelecting && selectedItemCount < selectableItemCount) || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
-      case .selectNone:
-        return isSelecting && selectedItemCount == selectableItemCount;
+      case .selectAllNone:
+        return isSelecting || settings.collectionBrowsingQuickActions.contains(action);
       // browsing
       case .searchCollection:
         return appMode.canNavigate && !useTvLayout;
@@ -153,14 +149,13 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
     final hasSelection = selectedItemCount > 0;
 
     switch (action) {
+      // general
       case .changeLayout:
         return true;
       case .select:
+      case .selectAllNone:
         return hasItems;
-      case .selectAll:
-        return selectedItemCount < selectableItemCount || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
-      case .selectNone:
-        return hasSelection;
+      // browsing
       case .searchCollection:
       case .toggleTitleSearch:
         return !isSelecting;
@@ -172,6 +167,7 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
         return collection.filters.isNotEmpty;
       case .emptyBin:
         return !isSelecting && hasItems;
+      // browsing or selecting
       case .map:
       case .slideshow:
       case .stats:
@@ -212,8 +208,7 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
       // general
       case .changeLayout:
       case .select:
-      case .selectAll:
-      case .selectNone:
+      case .selectAllNone:
         break;
       // browsing
       case .searchCollection:

@@ -24,6 +24,7 @@ import 'package:aves/widgets/common/action_controls/quick_choosers/rate_button.d
 import 'package:aves/widgets/common/action_controls/quick_choosers/tag_button.dart';
 import 'package:aves/widgets/common/action_controls/togglers/favourite.dart';
 import 'package:aves/widgets/common/action_controls/togglers/layout_bar.dart';
+import 'package:aves/widgets/common/action_controls/togglers/select_all_none.dart';
 import 'package:aves/widgets/common/action_controls/togglers/title_search.dart';
 import 'package:aves/widgets/common/bars/app_bar/app_bar.dart';
 import 'package:aves/widgets/common/bars/app_bar/subtitle.dart';
@@ -382,8 +383,6 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      selectableItemCount: _selectableItemCount,
-      selectedItemCount: selectedItemCount,
       isTrash: isTrash,
     );
     bool canApply(EntrySetAction action) => _actionDelegate.canApply(
@@ -554,6 +553,13 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     final blurred = settings.enableBlurEffect;
     final onPressed = enabled ? () => _onActionSelected(action) : null;
     switch (action) {
+      case .selectAllNone:
+        return SelectAllNoneToggler(
+          selectableItemCount: _selectableItemCount,
+          selectedItemCount: context.read<Selection<AvesEntry>?>()?.selectedItemCount ?? 0,
+          focusNode: focusNode,
+          onPressed: onPressed,
+        );
       case .toggleLayoutBar:
         return LayoutBarToggler(
           focusNode: focusNode,
@@ -616,12 +622,18 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
     }
   }
 
-  static Widget _buildButtonCaption(
+  Widget _buildButtonCaption(
     BuildContext context,
     EntrySetAction action, {
     required bool enabled,
   }) {
     switch (action) {
+      case .selectAllNone:
+        return SelectAllNoneTogglerCaption(
+          selectableItemCount: _selectableItemCount,
+          selectedItemCount: context.read<Selection<AvesEntry>?>()?.selectedItemCount ?? 0,
+          enabled: enabled,
+        );
       case .toggleLayoutBar:
         return LayoutBarTogglerCaption(
           enabled: enabled,
@@ -641,6 +653,12 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
   PopupMenuItem<EntrySetAction> _toMenuItem(EntrySetAction action, {required bool enabled, required Selection<AvesEntry> selection}) {
     final Widget child;
     switch (action) {
+      case .selectAllNone:
+        child = SelectAllNoneToggler(
+          selectableItemCount: _selectableItemCount,
+          selectedItemCount: context.read<Selection<AvesEntry>?>()?.selectedItemCount ?? 0,
+          isMenuItem: true,
+        );
       case .toggleLayoutBar:
         child = const LayoutBarToggler(
           isMenuItem: true,
@@ -723,10 +741,8 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
         await _changeLayout();
       case .select:
         context.read<Selection<AvesEntry>>().select();
-      case .selectAll:
-        context.read<Selection<AvesEntry>>().addToSelection(collection.sortedEntries);
-      case .selectNone:
-        context.read<Selection<AvesEntry>>().clearSelection();
+      case .selectAllNone:
+        _selectAllNone();
       // browsing
       case .searchCollection:
       case .toggleLayoutBar:
@@ -798,6 +814,15 @@ class _CollectionAppBarState extends State<CollectionAppBar> with RouteAware, Si
       settings.setStoredCollectionSortFactor(filters, value.$2);
       settings.setStoredCollectionSectionFactor(filters, value.$3);
       settings.setStoredCollectionSortReverse(filters, value.$4);
+    }
+  }
+
+  void _selectAllNone() {
+    final selection = context.read<Selection<AvesEntry>>();
+    if (_selectableItemCount == 0 || selection.selectedItemCount < _selectableItemCount) {
+      selection.addToSelection(collection.sortedEntries);
+    } else {
+      selection.clearSelection();
     }
   }
 

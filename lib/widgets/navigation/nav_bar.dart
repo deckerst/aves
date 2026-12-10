@@ -2,7 +2,12 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
+import 'package:aves/widgets/explorer/page.dart';
+import 'package:aves/widgets/filter_grids/albums_page.dart';
+import 'package:aves/widgets/filter_grids/tags_page.dart';
+import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/navigation/nav_item.dart';
+import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -79,13 +84,26 @@ class _NavBarContentState extends State<NavBarContent> {
 
   void _onCollectionFilterChanged() => setState(() {});
 
-  int _getCurrentIndex(BuildContext context, List<AvesNavItem> items) {
+  int? _getCurrentIndex(BuildContext context, List<AvesNavItem> items) {
     // current route may be null during navigation
     final currentRoute = context.currentRouteName ?? _lastRoute;
     _lastRoute = currentRoute;
 
     final currentItem = items.firstWhereOrNull((item) {
-      final itemRoute = item.route;
+      var itemRoute = item.route;
+      if (itemRoute == HomePage.routeName) {
+        switch (settings.homePage) {
+          case HomePageSetting.collection:
+            itemRoute = CollectionPage.routeName;
+          case HomePageSetting.albums:
+            itemRoute = AlbumListPage.routeName;
+          case HomePageSetting.tags:
+            itemRoute = TagListPage.routeName;
+          case HomePageSetting.explorer:
+            itemRoute = ExplorerPage.routeName;
+        }
+      }
+
       if (currentRoute != itemRoute) return false;
 
       switch (itemRoute) {
@@ -96,7 +114,7 @@ class _NavBarContentState extends State<NavBarContent> {
           return true;
       }
     });
-    final currentIndex = currentItem != null ? items.indexOf(currentItem) : 0;
+    final currentIndex = currentItem != null ? items.indexOf(currentItem) : null;
     return currentIndex;
   }
 

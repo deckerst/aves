@@ -212,7 +212,6 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
     Selection<FilterGridItem<TagBaseFilter>> selection,
     TagChipSetActionDelegate actionDelegate,
   ) {
-    final itemCount = actionDelegate.allItems.length;
     final isSelecting = selection.isSelecting;
     final selectedFilters = selection.selectedItems.map((v) => v.filter).toSet();
 
@@ -220,7 +219,6 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
       action,
       appMode: appMode,
       isSelecting: isSelecting,
-      itemCount: itemCount,
       selectedFilters: selectedFilters,
     );
 
@@ -242,6 +240,7 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
           )
         : _buildMobileActions(
             context: context,
+            selectableItemCount: actionDelegate.allItems.length,
             isVisible: isVisible,
             onActionSelected: onActionSelected,
           );
@@ -265,6 +264,7 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
 
   List<Widget> _buildMobileActions({
     required BuildContext context,
+    required int selectableItemCount,
     required bool Function(ChipSetAction action) isVisible,
     required void Function(ChipSetAction action) onActionSelected,
   }) {
@@ -295,7 +295,12 @@ class _TagPickPageState extends State<_TagPickPage> with FeedbackMixin {
         itemBuilder: (context) {
           return menuActions.where((v) => v == null || isVisible(v)).map((action) {
             if (action == null) return const PopupMenuDivider();
-            return FilterGridAppBar.toMenuItem(context, action, enabled: true);
+            return FilterGridAppBar.toMenuItem<TagBaseFilter>(
+              context,
+              action,
+              enabled: true,
+              selectableItemCount: selectableItemCount,
+            );
           }).toList();
         },
         onSelected: (action) async {
