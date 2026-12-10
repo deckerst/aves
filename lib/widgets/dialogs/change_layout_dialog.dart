@@ -72,6 +72,7 @@ class _ChangeLayoutDialogState<G> extends State<ChangeLayoutDialog<G>> with Sing
 
   @override
   void dispose() {
+    _sortReversedNotifier.dispose();
     _columnCountNotifier.dispose();
     super.dispose();
   }

@@ -19,24 +19,24 @@ class const FloatingBottomBar({
 
 class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTickerProviderStateMixin {
   final Set<StreamSubscription> _subscriptions = {};
-  late AnimationController _controller;
+  late AnimationController _animationController;
   late CurvedAnimation _animation;
-  late Animation<Offset> _offset;
+  late Animation<Offset> _offsetTween;
   double? _lastOffset;
   bool _isDragging = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _animationController = AnimationController(
       duration: const Duration(milliseconds: 200),
       vsync: this,
     );
     _animation = CurvedAnimation(
-      parent: _controller,
+      parent: _animationController,
       curve: Curves.linear,
     );
-    _offset =
+    _offsetTween =
         Tween<Offset>(
           begin: const Offset(0, 0),
           end: const Offset(0, 1),
@@ -55,7 +55,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
 
     if (widget.scrollEvents == null) {
       // reset position to pinned
-      _controller.reverse();
+      _animationController.reverse();
     }
   }
 
@@ -63,7 +63,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
   void dispose() {
     _unregisterWidget(widget);
     _animation.dispose();
-    _controller.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
@@ -86,7 +86,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
   @override
   Widget build(BuildContext context) {
     return SlideTransition(
-      position: _offset,
+      position: _offsetTween,
       child: widget.child,
     );
   }
@@ -103,12 +103,12 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTicker
     final childHeight = widget.childHeight;
     final after = scrollController.position.extentAfter;
     if (after < childHeight && delta > 0) {
-      newValue = min(_controller.value, after / childHeight);
+      newValue = min(_animationController.value, after / childHeight);
     } else if (!_isDragging || delta > 0) {
-      newValue = _controller.value + delta / childHeight;
+      newValue = _animationController.value + delta / childHeight;
     }
     if (newValue != null) {
-      _controller.value = newValue.clamp(0.0, 1.0);
+      _animationController.value = newValue.clamp(0.0, 1.0);
     }
   }
 

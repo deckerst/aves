@@ -65,7 +65,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   final ValueNotifier<bool> _overlayExpandedNotifier = ValueNotifier(false);
   late AnimationController _verticalPageAnimationController, _overlayAnimationController;
   late CurvedAnimation _overlayButtonScale, _overlayVideoControlScale, _overlayOpacity, _overlayTopOffsetAnimation;
-  late Animation<Offset> _overlayTopOffset;
+  late Animation<Offset> _overlayTopOffsetTween;
   EdgeInsets? _frozenViewInsets, _frozenViewPadding;
   late VideoActionDelegate _videoActionDelegate;
   final ValueNotifier<EntryHeroInfo?> _heroInfoNotifier = ValueNotifier(null);
@@ -155,7 +155,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
       parent: _overlayAnimationController,
       curve: Curves.easeOutQuad,
     );
-    _overlayTopOffset = Tween(begin: const Offset(0, -1), end: const Offset(0, 0)).animate(_overlayTopOffsetAnimation);
+    _overlayTopOffsetTween = Tween(begin: const Offset(0, -1), end: const Offset(0, 0)).animate(_overlayTopOffsetAnimation);
     _overlayVisible.value = settings.showOverlayOnOpening && !viewerController.autopilot;
     _overlayVisible.addListener(_onOverlayVisibleChanged);
     _viewLocked.addListener(_onViewLockedChanged);
@@ -431,7 +431,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
         if (mainEntry == null) return const SizedBox();
 
         return SlideTransition(
-          position: _overlayTopOffset,
+          position: _overlayTopOffsetTween,
           child: ViewerTopOverlay(
             entries: entries,
             index: _currentEntryIndex,

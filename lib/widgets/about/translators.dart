@@ -50,9 +50,9 @@ class _RandomTextSpanHighlighter extends StatefulWidget {
 }
 
 class _RandomTextSpanHighlighterState extends State<_RandomTextSpanHighlighter> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  late final AnimationController _animationController;
   late final CurvedAnimation _animation;
-  late final Animation<TextStyle> _animatedStyle;
+  late final Animation<TextStyle> _styleTween;
   late final TextStyle _baseStyle;
   int _highlightedIndex = 0;
 
@@ -80,7 +80,7 @@ class _RandomTextSpanHighlighterState extends State<_RandomTextSpanHighlighter> 
       ],
     );
 
-    _controller =
+    _animationController =
         AnimationController(
             duration: const Duration(seconds: 1),
             vsync: this,
@@ -93,16 +93,16 @@ class _RandomTextSpanHighlighterState extends State<_RandomTextSpanHighlighter> 
           })
           ..repeat(reverse: true);
     _animation = CurvedAnimation(
-      parent: _controller,
+      parent: _animationController,
       curve: Curves.easeInOutCubic,
     );
-    _animatedStyle = ShadowedTextStyleTween(begin: _baseStyle, end: highlightStyle).animate(_animation);
+    _styleTween = ShadowedTextStyleTween(begin: _baseStyle, end: highlightStyle).animate(_animation);
   }
 
   @override
   void dispose() {
     _animation.dispose();
-    _controller.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
@@ -114,7 +114,7 @@ class _RandomTextSpanHighlighterState extends State<_RandomTextSpanHighlighter> 
           ...widget.spans.expandIndexed(
             (i, v) => [
               if (i != 0) const TextSpan(text: AText.separator),
-              TextSpan(text: '${Unicode.FSI}$v${Unicode.PDI}', style: i == _highlightedIndex ? _animatedStyle.value : _baseStyle),
+              TextSpan(text: '${Unicode.FSI}$v${Unicode.PDI}', style: i == _highlightedIndex ? _styleTween.value : _baseStyle),
             ],
           ),
         ],
