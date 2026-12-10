@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 
 class const AvesPageBar({
   super.key,
-  required final EdgeInsets margin,
+  required final EdgeInsetsGeometry margin,
   required final Widget Function(BuildContext context, Widget? child) builder,
   final Widget? child,
 }) extends StatefulWidget {

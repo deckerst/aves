@@ -528,10 +528,7 @@ class _CollectionScrollViewState extends State<_CollectionScrollView> with Widge
 
             return DraggableScrollbar(
               scrollThumbSize: AvesScrollThumb.thumbSize,
-              scrollThumbBuilder: AvesScrollThumb.builder(
-                context: context,
-                height: AvesScrollThumb.thumbHeight,
-              ),
+              scrollThumbBuilder: AvesScrollThumb.builder(context),
               controller: scrollController,
               dragOffsetSnapper: (scrollOffset, offsetIncrement) {
                 if (offsetIncrement > offsetIncrementSnapThreshold && scrollOffset < scrollController.position.maxScrollExtent) {

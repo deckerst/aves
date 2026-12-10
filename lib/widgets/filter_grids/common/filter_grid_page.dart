@@ -665,10 +665,7 @@ class const _FilterScrollView<T extends CollectionFilter>({
       builder: (context, appBarHeight, child) {
         return DraggableScrollbar(
           scrollThumbSize: AvesScrollThumb.thumbSize,
-          scrollThumbBuilder: AvesScrollThumb.builder(
-            context: context,
-            height: AvesScrollThumb.thumbHeight,
-          ),
+          scrollThumbBuilder: AvesScrollThumb.builder(context),
           controller: scrollController,
           padding: EdgeInsets.only(
             // padding to keep scroll thumb between app bar above and bottom bar below
