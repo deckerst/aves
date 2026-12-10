@@ -69,11 +69,14 @@ class _NavBarContentState extends State<NavBarContent> {
             preferBelow: false,
             child: InkResponse(
               onTap: () => _goTo(context, items, index),
-              child: AnimatedTheme(
-                data: Theme.of(context).copyWith(
-                  iconTheme: selected ? selectedIconTheme : unselectedIconTheme,
+              child: SizedBox(
+                height: kMinInteractiveDimension,
+                child: AnimatedTheme(
+                  data: Theme.of(context).copyWith(
+                    iconTheme: selected ? selectedIconTheme : unselectedIconTheme,
+                  ),
+                  child: item.getIcon(context),
                 ),
-                child: item.getIcon(context),
               ),
             ),
           ),
