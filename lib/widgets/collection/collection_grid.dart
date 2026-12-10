@@ -101,6 +101,7 @@ class _CollectionGridState extends State<CollectionGrid> {
     });
 
     if (isCalendar) {
+      _tileExtentController?.dispose();
       _tileExtentController = TileExtentController(
         settingsRouteKey: null,
         columnCountDefault: DateTime.daysPerWeek,
@@ -110,6 +111,7 @@ class _CollectionGridState extends State<CollectionGrid> {
         horizontalPadding: 2,
       );
     } else if (_tileExtentController?.settingsRouteKey != settingsRouteKey || _tileExtentController?.spacing != spacing) {
+      _tileExtentController?.dispose();
       _tileExtentController = TileExtentController(
         settingsRouteKey: settingsRouteKey,
         columnCountDefault: CollectionGrid.columnCountDefault,
