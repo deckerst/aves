@@ -131,13 +131,7 @@ class _ExplorerAppBarState extends State<ExplorerAppBar> with WidgetsBindingObse
       if (_volumes.length > 1) _buildVolumeSelector(context),
       PopupMenuButton<ExplorerAction>(
         itemBuilder: (context) {
-          return [
-            ExplorerAction.addShortcut,
-            ExplorerAction.setHome,
-            ExplorerAction.hide,
-            null,
-            ExplorerAction.stats,
-          ].map<PopupMenuEntry<ExplorerAction>>((v) {
+          return ExplorerActions.appBarItemBrowsing.map<PopupMenuEntry<ExplorerAction>>((v) {
             if (v == null) return const PopupMenuDivider();
             return PopupMenuItem(
               value: v,
