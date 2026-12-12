@@ -374,7 +374,8 @@ class PlatformMediaFetchService implements MediaFetchService {
     MimeTypes.aviMSVideo,
     MimeTypes.aviVnd,
     MimeTypes.aviXMSVideo,
-    MimeTypes.dl,
+    MimeTypes.divx,
+    MimeTypes.dlnaMpegTts,
     MimeTypes.dv,
     MimeTypes.dvd,
     MimeTypes.flic,
@@ -383,9 +384,11 @@ class PlatformMediaFetchService implements MediaFetchService {
     MimeTypes.gl,
     MimeTypes.lsf,
     MimeTypes.m4s,
+    MimeTypes.m4v,
     MimeTypes.matroska,
     MimeTypes.matroskaX,
     MimeTypes.mkv,
+    MimeTypes.mng,
     MimeTypes.mov,
     MimeTypes.movX,
     MimeTypes.mp2p,
@@ -400,6 +403,16 @@ class PlatformMediaFetchService implements MediaFetchService {
     MimeTypes.wmv,
   };
 
+  // bad MIME types seen in the wild
+  static const Set<String> _badTypes = {
+    // image
+    'image/.webp',
+    'image/x.djvu',
+    // video
+    'video/cedarx',
+    'video/dl',
+  };
+
   static final Set<String> _knownMediaTypes = {
     MimeTypes.anyImage,
     ..._knownOpaqueImages,
@@ -408,6 +421,7 @@ class PlatformMediaFetchService implements MediaFetchService {
     ...AppSupport.undecodableImages,
     MimeTypes.anyVideo,
     ..._knownVideos,
+    ..._badTypes,
   };
 }
 

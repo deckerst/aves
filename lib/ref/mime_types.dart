@@ -3,6 +3,7 @@ class MimeTypes {
   static const anyImage = 'image/*';
 
   // supported
+  static const apng = 'image/apng';
   static const avif = 'image/avif';
   static const bmp = 'image/bmp';
   static const bmpX = 'image/x-ms-bmp';
@@ -28,7 +29,8 @@ class MimeTypes {
   static const cdr = 'image/x-coreldraw';
   static const cdrt = 'image/x-coreldrawtemplate';
   static const cpt = 'image/x-corelphotopaint';
-  static const djvu = 'image/vnd.djvu';
+  static const djvuVnd = 'image/vnd.djvu'; // https://en.wikipedia.org/wiki/DjVu
+  static const djvuX = 'image/x-djvu'; // https://en.wikipedia.org/wiki/DjVu
   static const dwg = 'image/vnd.dwg';
   static const dxf = 'image/vnd.dxf';
   static const emf = 'image/emf'; // https://en.wikipedia.org/wiki/Windows_Metafile
@@ -94,7 +96,8 @@ class MimeTypes {
   static const aviMSVideo = 'video/msvideo'; // https://en.wikipedia.org/wiki/Audio_Video_Interleave
   static const aviVnd = 'video/vnd.avi'; // https://en.wikipedia.org/wiki/Audio_Video_Interleave
   static const aviXMSVideo = 'video/x-msvideo'; // https://en.wikipedia.org/wiki/Audio_Video_Interleave
-  static const dl = 'video/dl';
+  static const divx = 'video/divx'; // https://en.wikipedia.org/wiki/DivX
+  static const dlnaMpegTts = 'video/vnd.dlna.mpeg-tts'; // https://www.iana.org/assignments/media-types/video/vnd.dlna.mpeg-tts
   static const dv = 'video/dv';
   static const dvd = 'video/dvd';
   static const flic = 'video/fli'; // https://en.wikipedia.org/wiki/FLIC_(file_format)
@@ -102,10 +105,12 @@ class MimeTypes {
   static const flvX = 'video/x-flv';
   static const gl = 'video/gl';
   static const lsf = 'video/x-la-asf';
-  static const m4s = 'video/iso.segment';
+  static const m4s = 'video/iso.segment'; // https://www.iana.org/assignments/media-types/video/iso.segment
+  static const m4v = 'video/x-m4v'; // https://en.wikipedia.org/wiki/M4V
   static const matroska = 'video/matroska';
   static const matroskaX = 'video/x-matroska';
   static const mkv = 'video/mkv';
+  static const mng = 'video/x-mng'; // https://en.wikipedia.org/wiki/Multiple-image_Network_Graphics
   static const mov = 'video/quicktime';
   static const movX = 'video/x-quicktime';
   static const mp2p = 'video/mp2p';
@@ -177,6 +182,9 @@ class MimeTypes {
       case mov:
       case movX:
         return mov;
+      case apng:
+      case png:
+        return png;
       case psdVnd:
       case psdX:
         return psdVnd;
