@@ -18,6 +18,7 @@ import 'package:aves/widgets/navigation/drawer/tile.dart';
 import 'package:aves/widgets/navigation/nav_display.dart';
 import 'package:aves/widgets/search/collection_search_page_route.dart';
 import 'package:aves/widgets/settings/settings_page.dart';
+import 'package:aves_model/aves_model.dart';
 import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -45,6 +46,22 @@ class const AvesNavItem({
       return NavigationDisplay.getFilterTitle(context, filters?.firstOrNull);
     }
     return NavigationDisplay.getPageTitle(context, route);
+  }
+
+  String getEffectiveItemRouteName() {
+    if (route == HomePage.routeName) {
+      switch (settings.homePage) {
+        case HomePageSetting.collection:
+          return CollectionPage.routeName;
+        case HomePageSetting.albums:
+          return AlbumListPage.routeName;
+        case HomePageSetting.tags:
+          return TagListPage.routeName;
+        case HomePageSetting.explorer:
+          return ExplorerPage.routeName;
+      }
+    }
+    return route;
   }
 
   Future<void> goTo(BuildContext context, {bool? topLevel}) async {

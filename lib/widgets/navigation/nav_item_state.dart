@@ -1,0 +1,110 @@
+import 'dart:async';
+
+import 'package:aves/model/filters/filters.dart';
+import 'package:aves/model/settings/settings.dart';
+import 'package:aves/model/source/collection_lens.dart';
+import 'package:aves/widgets/collection/collection_page.dart';
+import 'package:aves/widgets/navigation/nav_item.dart';
+import 'package:aves_model/aves_model.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum NavItemState { none, partial, full }
+
+class NavItemStateTransition {
+  NavItemState state = .none;
+}
+
+class PageRoutingInfo extends ChangeNotifier {
+  final Set<StreamSubscription> _subscriptions = {};
+  final _CurrentPageRouteObserver _routeObserver = _CurrentPageRouteObserver();
+  Map<AvesNavItem, NavItemStateTransition> _navItemStateTimings = {};
+  CollectionLens? _currentCollection;
+
+  RouteObserver get routeObserver => _routeObserver;
+  Route? get _currentRoute => _routeObserver.currentRouteNotifier.value;
+
+  new() {
+    if (kFlutterMemoryAllocationsEnabled) ChangeNotifier.maybeDispatchObjectCreation(this);
+    _routeObserver.currentRouteNotifier.addListener(_onRouteChanged);
+    _subscriptions.add(settings.updateStream.where((event) => event.key == SettingKeys.bottomNavigationActionsKey).listen((_) => _onNavigationItemsChanged()));
+  }
+
+  @override
+  void dispose() {
+    _subscriptions
+      ..forEach((sub) => sub.cancel())
+      ..clear();
+    _currentCollection?.removeListener(_onCollectionChanged);
+    super.dispose();
+  }
+
+  NavItemStateTransition? getItemState(AvesNavItem item) => _navItemStateTimings[item];
+
+  void _onRouteChanged() => _updateStatesForCurrentRoute();
+
+  void _onCollectionChanged() => _updateStatesForCurrentRoute();
+
+  void _onNavigationItemsChanged() => setNavigationItems(settings.bottomNavigationActions);
+
+  void setNavigationItems(List<AvesNavItem> items) {
+    _navItemStateTimings = Map.fromEntries(items.map((v) => MapEntry(v, NavItemStateTransition())));
+    _updateStatesForCurrentRoute();
+  }
+
+  void setCurrentCollection(CollectionLens? collection) {
+    if (_currentCollection != collection) {
+      _currentCollection?.removeListener(_onCollectionChanged);
+      _currentCollection = collection;
+      _currentCollection?.addListener(_onCollectionChanged);
+      _updateStatesForCurrentRoute();
+    }
+  }
+
+  void startUserRouting(AvesNavItem targetItem) {
+    _updateStates(targetItem.route, targetItem.filters);
+    notifyListeners();
+  }
+
+  void _updateStatesForCurrentRoute() {
+    _updateStates(_currentRoute?.settings.name, _currentCollection?.filters);
+  }
+
+  void _updateStates(String? currentRouteName, Set<CollectionFilter>? currentCollectionFilters) {
+    _navItemStateTimings.forEach((item, stateTiming) {
+      stateTiming.state = _matches(item, currentRouteName, currentCollectionFilters);
+    });
+    notifyListeners();
+  }
+
+  static NavItemState _matches(AvesNavItem item, String? currentRouteName, Set<CollectionFilter>? currentCollectionFilters) {
+    final itemRoute = item.getEffectiveItemRouteName();
+    if (currentRouteName != itemRoute) return .none;
+
+    switch (itemRoute) {
+      case CollectionPage.routeName:
+        final itemFilters = item.filters ?? {};
+        final currentFilters = currentCollectionFilters ?? {};
+        if (currentFilters.containsAll(itemFilters)) {
+          if (currentFilters.length == itemFilters.length) {
+            return .full;
+          }
+          return itemFilters.isEmpty ? .none : .partial;
+        } else {
+          return .none;
+        }
+      default:
+        return .full;
+    }
+  }
+}
+
+class _CurrentPageRouteObserver() extends RouteObserver<PageRoute> {
+  final ValueNotifier<Route?> currentRouteNotifier = ValueNotifier(null);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => currentRouteNotifier.value = route;
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => currentRouteNotifier.value = previousRoute;
+}

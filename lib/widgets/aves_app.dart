@@ -38,6 +38,7 @@ import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/route_tracker.dart';
 import 'package:aves/widgets/common/behaviour/routes.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
+import 'package:aves/widgets/navigation/nav_item_state.dart';
 import 'package:aves/widgets/common/providers/durations_provider.dart';
 import 'package:aves/widgets/common/providers/highlight_info_provider.dart';
 import 'package:aves/widgets/common/providers/media_query_data_provider.dart';
@@ -173,6 +174,7 @@ class const AvesApp({
 class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
   final Set<StreamSubscription> _subscriptions = {};
   late final Future<void> _appSetup;
+  final PageRoutingInfo _pageRoutingInfo = PageRoutingInfo();
   final TvRailController _tvRailController = TvRailController();
   final MediaStoreSource _mediaStoreSource = MediaStoreSource();
   Size? _screenSize;
@@ -181,7 +183,10 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
 
   // observers are not registered when using the same list object with different items
   // the list itself needs to be reassigned
-  List<NavigatorObserver> _navigatorObservers = [AvesApp.pageRouteObserver];
+  late List<NavigatorObserver> _navigatorObservers = [
+    AvesApp.pageRouteObserver,
+    _pageRoutingInfo.routeObserver,
+  ];
   final EventChannel _mediaStoreChangeChannel = const OptionalEventChannel('deckers.thibault/aves/media_store_change');
   final EventChannel _newIntentChannel = const OptionalEventChannel('deckers.thibault/aves/new_intent_stream');
   final EventChannel _analysisCompletionChannel = const OptionalEventChannel('deckers.thibault/aves/analysis_events');
@@ -237,6 +242,7 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
         Provider<TvRailController>.value(value: _tvRailController),
         DurationsProvider(),
         HighlightInfoProvider(),
+        ChangeNotifierProvider<PageRoutingInfo>.value(value: _pageRoutingInfo),
         ViewerEntryProvider(),
       ],
       child: NotificationListener<PopExitNotification>(
@@ -449,6 +455,7 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
     settings.isRotationLocked = await windowService.isRotationLocked();
     settings.longPressTimeoutMillis = await AccessibilityService.getLongPressTimeout();
     settings.areAnimationsRemoved = await AccessibilityService.areAnimationsRemoved();
+    _pageRoutingInfo.setNavigationItems(settings.bottomNavigationActions);
     _monitorSettings();
     videoControllerFactory.init();
     videoMetadataFetcher.init();
@@ -544,6 +551,7 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
     setState(
       () => _navigatorObservers = [
         AvesApp.pageRouteObserver,
+        _pageRoutingInfo.routeObserver,
         ReportingRouteTracker(),
       ],
     );

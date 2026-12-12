@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aves/model/filters/trash.dart';
 import 'package:aves/model/settings/enums/accessibility_animations.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/theme/icons.dart';
@@ -35,19 +36,25 @@ class _BottomNavigationActionEditorPageState extends State<BottomNavigationActio
   late final QuickActionEditorController<AvesNavItem> _controller;
 
   static final allAvailableActions = [
+    [
+      ...[
+        HomePage.routeName,
+        SettingsPage.routeName,
+        ...NavigationDrawerEditorPage.pageOptions,
+      ].map((v) {
+        return AvesNavItem(
+          route: v,
+        );
+      }),
+      AvesNavItem(
+        route: CollectionPage.routeName,
+        filters: {TrashFilter.instance},
+      ),
+    ],
     NavigationDrawerEditorPage.collectionFilterOptions.map((filter) {
       return AvesNavItem(
         route: CollectionPage.routeName,
         filters: filter != null ? {filter} : null,
-      );
-    }).toList(),
-    [
-      HomePage.routeName,
-      SettingsPage.routeName,
-      ...NavigationDrawerEditorPage.pageOptions,
-    ].map((v) {
-      return AvesNavItem(
-        route: v,
       );
     }).toList(),
   ];

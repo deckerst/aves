@@ -29,6 +29,7 @@ import 'package:aves/widgets/common/providers/query_provider.dart';
 import 'package:aves/widgets/common/providers/selection_provider.dart';
 import 'package:aves/widgets/navigation/drawer/app_drawer.dart';
 import 'package:aves/widgets/navigation/nav_bar.dart';
+import 'package:aves/widgets/navigation/nav_item_state.dart';
 import 'package:aves/widgets/navigation/tv_rail.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:collection/collection.dart';
@@ -54,13 +55,13 @@ class _CollectionPageState extends State<CollectionPage> {
 
   @override
   void initState() {
+    super.initState();
     // do not seed this widget with the collection, but control its lifecycle here instead,
     // as the collection properties may change and they should not be reset by a widget update (e.g. with theme change)
     _collection = CollectionLens(
       source: widget.source,
       filters: widget.filters,
     );
-    super.initState();
     _subscriptions.add(
       settings.updateStream.where((event) => event.key == SettingKeys.enableBinKey).listen((_) {
         if (!settings.enableBin) {
@@ -68,7 +69,10 @@ class _CollectionPageState extends State<CollectionPage> {
         }
       }),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkInitHighlight());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PageRoutingInfo>().setCurrentCollection(_collection);
+      _checkInitHighlight();
+    });
   }
 
   @override
@@ -100,7 +104,7 @@ class _CollectionPageState extends State<CollectionPage> {
         children: [
           TvRail(
             controller: context.read<TvRailController>(),
-            currentCollection: _collection,
+            collection: _collection,
           ),
           Expanded(child: _buildBody(context)),
         ],
@@ -213,7 +217,7 @@ class _CollectionPageState extends State<CollectionPage> {
       return AppBottomBar.floating(
         scrollEvents: _draggableScrollBarEventStreamController.stream,
         content: NavBarContent(
-          currentCollection: _collection,
+          collection: _collection,
         ),
       );
     }
