@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - selection action bar at the bottom
 - menu review
+- upgraded Flutter to stable v3.50.3
 
 ## <a id="v1.15.14"></a>[v1.15.14] - 2026-12-05
 
