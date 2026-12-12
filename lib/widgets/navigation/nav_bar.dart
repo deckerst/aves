@@ -15,11 +15,20 @@ class const NavBarContent({
   State<NavBarContent> createState() => _NavBarContentState();
 }
 
-class _NavBarContentState extends State<NavBarContent> {
+class _NavBarContentState extends State<NavBarContent> with TickerProviderStateMixin {
+  final Map<AvesNavItem, CurvedAnimation> _itemAnimations = {};
+  final Set<AnimationController> _animationControllers = {};
+
   @override
   void initState() {
     super.initState();
     _registerWidget(widget);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _initItemAnimations(context);
   }
 
   @override
@@ -32,6 +41,7 @@ class _NavBarContentState extends State<NavBarContent> {
   @override
   void dispose() {
     _unregisterWidget(widget);
+    _disposeItemAnimations();
     super.dispose();
   }
 
@@ -47,50 +57,33 @@ class _NavBarContentState extends State<NavBarContent> {
   Widget build(BuildContext context) {
     final items = context.select<Settings, List<AvesNavItem>>((v) => v.bottomNavigationActions);
 
-    final duration = context.select<DurationsData, Duration>((v) => v.barContentAnimation);
-    final bottomTheme = BottomNavigationBarTheme.of(context);
-    final selectedIconTheme = bottomTheme.selectedIconTheme!;
-    final unselectedIconTheme = bottomTheme.unselectedIconTheme!;
     final routingInfo = context.watch<PageRoutingInfo>();
 
     return Row(
-      children: items.map((v) {
-        final state = routingInfo.getItemState(v)?.state ?? .none;
-
-        Color? color;
-        double? fill;
-        switch (state) {
-          case NavItemState.none:
-            color = unselectedIconTheme.color;
-            fill = unselectedIconTheme.fill;
-          case NavItemState.partial:
-            color = selectedIconTheme.color;
-            fill = unselectedIconTheme.fill;
-          case NavItemState.full:
-            color = selectedIconTheme.color;
-            fill = selectedIconTheme.fill;
-        }
-
+      children: items.map((navItem) {
+        final animation = _itemAnimations[navItem]!;
+        final state = routingInfo.getItemState(navItem);
+        final previousIconTheme = _toIconTheme(state?.previousState ?? .none);
+        final currentIconTheme = _toIconTheme(state?.currentState ?? .none);
         return Expanded(
           child: Tooltip(
-            message: v.getText(context),
+            message: navItem.getText(context),
             preferBelow: false,
             child: InkResponse(
               onTap: () {
-                routingInfo.startUserRouting(v);
-                v.goTo(context);
+                routingInfo.userTargetItem = navItem;
+                navItem.goTo(context);
               },
               child: SizedBox(
                 height: kMinInteractiveDimension,
-                child: AnimatedTheme(
-                  data: Theme.of(context).copyWith(
-                    iconTheme: unselectedIconTheme.copyWith(
-                      color: color,
-                      fill: fill,
-                    ),
-                  ),
-                  duration: duration,
-                  child: v.getIcon(context),
+                child: AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, child) {
+                    return IconTheme.merge(
+                      data: IconThemeData.lerp(previousIconTheme, currentIconTheme, animation.value),
+                      child: navItem.getIcon(context),
+                    );
+                  },
                 ),
               ),
             ),
@@ -98,6 +91,58 @@ class _NavBarContentState extends State<NavBarContent> {
         );
       }).toList(),
     );
+  }
+
+  void _initItemAnimations(BuildContext context) {
+    final items = context.read<Settings>().bottomNavigationActions;
+    final duration = context.read<DurationsData>().barContentAnimation;
+    final routingInfo = context.read<PageRoutingInfo>();
+    final now = DateTime.now();
+
+    _disposeItemAnimations();
+    _itemAnimations.addEntries(
+      items.map((navItem) {
+        final state = routingInfo.getItemState(navItem);
+        final durationMillis = duration.inMilliseconds;
+        final double t = durationMillis > 0 ? ((now.millisecondsSinceEpoch - (state?.time.millisecondsSinceEpoch ?? 0)) / durationMillis).clamp(0, 1) : 1;
+
+        final animationController = AnimationController(
+          duration: duration,
+          vsync: this,
+        )..forward(from: t);
+        _animationControllers.add(animationController);
+
+        final animation = CurvedAnimation(
+          parent: animationController,
+          curve: Curves.easeInOutCubic,
+        );
+        return MapEntry(navItem, animation);
+      }),
+    );
+  }
+
+  void _disposeItemAnimations() {
+    _itemAnimations.values.forEach((v) => v.dispose());
+    _itemAnimations.clear();
+    _animationControllers.forEach((v) => v.dispose());
+    _animationControllers.clear();
+  }
+
+  IconThemeData _toIconTheme(NavItemState itemState) {
+    final bottomTheme = BottomNavigationBarTheme.of(context);
+    final selectedIconTheme = bottomTheme.selectedIconTheme!;
+    final unselectedIconTheme = bottomTheme.unselectedIconTheme!;
+
+    switch (itemState) {
+      case NavItemState.none:
+        return unselectedIconTheme;
+      case NavItemState.partial:
+        return unselectedIconTheme.copyWith(
+          color: selectedIconTheme.color,
+        );
+      case NavItemState.full:
+        return selectedIconTheme;
+    }
   }
 
   void _onCollectionFilterChanged() => setState(() {});

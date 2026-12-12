@@ -6,13 +6,16 @@ import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/navigation/nav_item.dart';
 import 'package:aves_model/aves_model.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum NavItemState { none, partial, full }
 
 class NavItemStateTransition {
-  NavItemState state = .none;
+  NavItemState previousState = .none;
+  NavItemState currentState = .none;
+  DateTime time = DateTime.fromMillisecondsSinceEpoch(0);
 }
 
 class PageRoutingInfo extends ChangeNotifier {
@@ -20,6 +23,9 @@ class PageRoutingInfo extends ChangeNotifier {
   final _CurrentPageRouteObserver _routeObserver = _CurrentPageRouteObserver();
   Map<AvesNavItem, NavItemStateTransition> _navItemStateTimings = {};
   CollectionLens? _currentCollection;
+  AvesNavItem? _userTargetItem;
+
+  set userTargetItem(AvesNavItem targetItem) => _userTargetItem = targetItem;
 
   RouteObserver get routeObserver => _routeObserver;
   Route? get _currentRoute => _routeObserver.currentRouteNotifier.value;
@@ -41,15 +47,15 @@ class PageRoutingInfo extends ChangeNotifier {
 
   NavItemStateTransition? getItemState(AvesNavItem item) => _navItemStateTimings[item];
 
-  void _onRouteChanged() => _updateStatesForCurrentRoute();
+  void _onRouteChanged() => _updateStates();
 
-  void _onCollectionChanged() => _updateStatesForCurrentRoute();
+  void _onCollectionChanged() => _updateStates();
 
   void _onNavigationItemsChanged() => setNavigationItems(settings.bottomNavigationActions);
 
   void setNavigationItems(List<AvesNavItem> items) {
     _navItemStateTimings = Map.fromEntries(items.map((v) => MapEntry(v, NavItemStateTransition())));
-    _updateStatesForCurrentRoute();
+    _updateStates();
   }
 
   void setCurrentCollection(CollectionLens? collection) {
@@ -57,27 +63,38 @@ class PageRoutingInfo extends ChangeNotifier {
       _currentCollection?.removeListener(_onCollectionChanged);
       _currentCollection = collection;
       _currentCollection?.addListener(_onCollectionChanged);
-      _updateStatesForCurrentRoute();
+      _updateStates();
     }
   }
 
-  void startUserRouting(AvesNavItem targetItem) {
-    _updateStates(targetItem.route, targetItem.filters);
-    notifyListeners();
-  }
+  void _updateStates() {
+    var routeName = _currentRoute?.settings.name;
+    var collectionFilters = _currentCollection?.filters;
+    final userTargetItem = _userTargetItem;
+    if (userTargetItem != null) {
+      final userTargetRouteName = userTargetItem.getEffectiveItemRouteName();
+      final userTargetFilters = userTargetItem.filters;
+      if (routeName == userTargetRouteName && const SetEquality().equals(collectionFilters ?? {}, userTargetFilters ?? {})) {
+        _userTargetItem = null;
+      } else {
+        routeName = userTargetRouteName;
+        collectionFilters = userTargetFilters;
+      }
+    }
 
-  void _updateStatesForCurrentRoute() {
-    _updateStates(_currentRoute?.settings.name, _currentCollection?.filters);
-  }
-
-  void _updateStates(String? currentRouteName, Set<CollectionFilter>? currentCollectionFilters) {
+    final now = DateTime.now();
     _navItemStateTimings.forEach((item, stateTiming) {
-      stateTiming.state = _matches(item, currentRouteName, currentCollectionFilters);
+      final state = _findItemState(item, routeName, collectionFilters);
+      if (stateTiming.currentState != state) {
+        stateTiming.previousState = stateTiming.currentState;
+        stateTiming.currentState = state;
+        stateTiming.time = now;
+      }
     });
     notifyListeners();
   }
 
-  static NavItemState _matches(AvesNavItem item, String? currentRouteName, Set<CollectionFilter>? currentCollectionFilters) {
+  static NavItemState _findItemState(AvesNavItem item, String? currentRouteName, Set<CollectionFilter>? currentCollectionFilters) {
     final itemRoute = item.getEffectiveItemRouteName();
     if (currentRouteName != itemRoute) return .none;
 
@@ -88,8 +105,11 @@ class PageRoutingInfo extends ChangeNotifier {
         if (currentFilters.containsAll(itemFilters)) {
           if (currentFilters.length == itemFilters.length) {
             return .full;
+          } else if (itemFilters.isEmpty) {
+            return .none;
+          } else {
+            return .partial;
           }
-          return itemFilters.isEmpty ? .none : .partial;
         } else {
           return .none;
         }
