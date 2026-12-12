@@ -11,22 +11,22 @@ class const Rotator({
 }
 
 class _RotatorState extends State<Rotator> with TickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _turnAnimation;
+  late final AnimationController _animationController;
+  late final CurvedAnimation _animation;
+  late final Animation<double> _turnTween;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _animationController = AnimationController(
       duration: ADurations.rotatorAnimation,
       vsync: this,
     );
-    _turnAnimation = Tween<double>(begin: 0, end: .5).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOutQuart,
-      ),
+    _animation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeInOutQuart,
     );
+    _turnTween = Tween<double>(begin: 0, end: .5).animate(_animation);
     _registerWidget(widget);
   }
 
@@ -43,7 +43,8 @@ class _RotatorState extends State<Rotator> with TickerProviderStateMixin {
   @override
   void dispose() {
     _unregisterWidget(widget);
-    _controller.dispose();
+    _animation.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
@@ -55,12 +56,12 @@ class _RotatorState extends State<Rotator> with TickerProviderStateMixin {
     widget.listenable.removeListener(_triggerAnimation);
   }
 
-  void _triggerAnimation() => _controller.forward(from: 0);
+  void _triggerAnimation() => _animationController.forward(from: 0);
 
   @override
   Widget build(BuildContext context) {
     return RotationTransition(
-      turns: _turnAnimation,
+      turns: _turnTween,
       child: widget.child,
     );
   }

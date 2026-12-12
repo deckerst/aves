@@ -1124,7 +1124,7 @@ class _InkResponseState extends State<_InkResponseStateWidget> with AutomaticKee
                   onSecondaryTapUp: _secondaryEnabled ? handleSecondaryTapUp : null,
                   onSecondaryTap: _secondaryEnabled ? handleSecondaryTap : null,
                   onSecondaryTapCancel: _secondaryEnabled ? handleSecondaryTapCancel : null,
-                  behavior: HitTestBehavior.opaque,
+                  behavior: .opaque,
                   excludeFromSemantics: true,
                   longPressTimeout: widget.longPressTimeout,
                   child: widget.child,

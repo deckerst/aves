@@ -66,7 +66,7 @@ class Themes {
       floatingActionButtonTheme: _floatingActionButtonTheme(colors),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: _schemeFirstLayer(colors),
-        selectedIconTheme: IconThemeData(color: colors.primary),
+        selectedIconTheme: IconThemeData(color: colors.primary, fill: 1),
         unselectedIconTheme: IconThemeData(color: _unselectedWidgetColor(colors)),
         selectedLabelTextStyle: TextStyle(color: colors.primary),
         unselectedLabelTextStyle: TextStyle(color: _unselectedWidgetColor(colors)),
@@ -82,7 +82,7 @@ class Themes {
     final iconTheme = _iconTheme(colors);
     return BottomNavigationBarThemeData(
       elevation: 0,
-      selectedIconTheme: iconTheme.copyWith(color: colors.primary),
+      selectedIconTheme: iconTheme.copyWith(color: colors.primary, fill: 1),
       unselectedIconTheme: iconTheme.copyWith(color: _unselectedWidgetColor(colors)),
     );
   }

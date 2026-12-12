@@ -231,7 +231,7 @@ class AIcons {
   static const sphericalVideo = Symbols.threesixty;
   static const videoPlay = Symbols.play_circle;
   static const selected = Symbols.check_circle;
-  static const unselected = Symbols.radio_button_unchecked;
+  static const unselected = Symbols.circle;
 
   // References to make constant instances of `IconData`
   // as non-constant instances of `IconData` prevent icon font tree shaking

@@ -72,8 +72,6 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
     EntrySetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int itemCount,
-    required int selectedItemCount,
     required bool isTrash,
   }) {
     final canWrite = !settings.isReadOnly;
@@ -85,17 +83,14 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
         return true;
       case .select:
         return appMode.canSelectMedia && !isSelecting;
-      case .selectAll:
-        return (isSelecting && selectedItemCount < itemCount) || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
-      case .selectNone:
-        return isSelecting && selectedItemCount == itemCount;
+      case .selectAllNone:
+        return isSelecting || settings.collectionBrowsingQuickActions.contains(action);
       // browsing
       case .searchCollection:
-        return appMode.canNavigate && !isSelecting && !useTvLayout;
+        return appMode.canNavigate && !useTvLayout;
       case .toggleLayoutBar:
-        return !useTvLayout;
       case .toggleTitleSearch:
-        return !isSelecting && !useTvLayout;
+        return !useTvLayout;
       case .addShortcut:
         return isMain && !isSelecting && !isTrash && device.canPinShortcut;
       case .addDynamicAlbum:
@@ -147,24 +142,24 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
     EntrySetAction action, {
     required bool isSelecting,
     required CollectionLens collection,
+    required int selectableItemCount,
     required int selectedItemCount,
   }) {
-    final itemCount = collection.entryCount;
-    final hasItems = itemCount > 0;
+    final hasItems = selectableItemCount > 0;
     final hasSelection = selectedItemCount > 0;
 
     switch (action) {
+      // general
       case .changeLayout:
         return true;
       case .select:
+      case .selectAllNone:
         return hasItems;
-      case .selectAll:
-        return selectedItemCount < itemCount || (!isSelecting && settings.collectionBrowsingQuickActions.contains(action));
-      case .selectNone:
-        return hasSelection;
+      // browsing
       case .searchCollection:
-      case .toggleLayoutBar:
       case .toggleTitleSearch:
+        return !isSelecting;
+      case .toggleLayoutBar:
       case .addShortcut:
       case .setHome:
         return true;
@@ -172,6 +167,7 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
         return collection.filters.isNotEmpty;
       case .emptyBin:
         return !isSelecting && hasItems;
+      // browsing or selecting
       case .map:
       case .slideshow:
       case .stats:
@@ -212,8 +208,7 @@ class EntrySetActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAware
       // general
       case .changeLayout:
       case .select:
-      case .selectAll:
-      case .selectNone:
+      case .selectAllNone:
         break;
       // browsing
       case .searchCollection:

@@ -31,9 +31,9 @@ class TvNavigationPopHandler implements PopHandler {
     final home = settings.homeNavItem;
     final currentRoute = context.currentRouteName;
 
-    if (currentRoute != home.route) return false;
+    if (currentRoute != home.routeName) return false;
 
-    switch (home.route) {
+    switch (home.routeName) {
       case CollectionPage.routeName:
         return context.read<CollectionLens>().filters.isEmpty;
       default:

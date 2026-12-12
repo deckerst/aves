@@ -18,43 +18,66 @@ import 'package:aves/widgets/navigation/drawer/tile.dart';
 import 'package:aves/widgets/navigation/nav_display.dart';
 import 'package:aves/widgets/search/collection_search_page_route.dart';
 import 'package:aves/widgets/settings/settings_page.dart';
+import 'package:aves_model/aves_model.dart';
 import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class AvesNavItem extends Equatable {
-  final String route;
-  final Set<CollectionFilter>? filters;
-  final String? path;
-
+class const AvesNavItem({
+  required final String routeName,
+  final Set<CollectionFilter>? filters,
+  final String? path,
+}) extends Equatable {
   @override
-  List<Object?> get props => [route, filters, path];
+  List<Object?> get props => [routeName, filters, path];
 
-  const new({
-    required this.route,
-    this.filters,
-    this.path,
-  });
+  static bool isMobileTopLevelPage(String routeName) {
+    switch (routeName) {
+      case AboutPage.routeName:
+      case AppDebugPage.routeName:
+      case SearchPage.routeName:
+      case SettingsPage.routeName:
+        return false;
+      default:
+        return true;
+    }
+  }
 
   Widget getIcon(BuildContext context) {
-    if (route == CollectionPage.routeName) {
+    if (routeName == CollectionPage.routeName) {
       return DrawerFilterIcon(filter: filters?.firstOrNull);
     }
 
     final textScaler = MediaQuery.textScalerOf(context);
     final iconSize = textScaler.scale(24);
-    return Icon(NavigationDisplay.getPageIcon(route), size: iconSize);
+    return Icon(NavigationDisplay.getPageIcon(routeName), size: iconSize);
   }
 
   String getText(BuildContext context) {
-    if (route == CollectionPage.routeName) {
+    if (routeName == CollectionPage.routeName) {
       return NavigationDisplay.getFilterTitle(context, filters?.firstOrNull);
     }
-    return NavigationDisplay.getPageTitle(context, route);
+    return NavigationDisplay.getPageTitle(context, routeName);
+  }
+
+  String getEffectiveItemRouteName() {
+    if (routeName == HomePage.routeName) {
+      switch (settings.homePage) {
+        case HomePageSetting.collection:
+          return CollectionPage.routeName;
+        case HomePageSetting.albums:
+          return AlbumListPage.routeName;
+        case HomePageSetting.tags:
+          return TagListPage.routeName;
+        case HomePageSetting.explorer:
+          return ExplorerPage.routeName;
+      }
+    }
+    return routeName;
   }
 
   Future<void> goTo(BuildContext context, {bool? topLevel}) async {
-    topLevel ??= _defaultTopLevel;
+    topLevel ??= isMobileTopLevelPage(routeName);
     final route = routeBuilder(context, topLevel: topLevel);
     if (topLevel) {
       await Navigator.maybeOf(context)?.pushAndRemoveUntil(
@@ -66,20 +89,8 @@ class AvesNavItem extends Equatable {
     }
   }
 
-  bool get _defaultTopLevel {
-    switch (route) {
-      case AboutPage.routeName:
-      case AppDebugPage.routeName:
-      case SearchPage.routeName:
-      case SettingsPage.routeName:
-        return false;
-      default:
-        return true;
-    }
-  }
-
   Route routeBuilder(BuildContext context, {required bool topLevel}) {
-    switch (route) {
+    switch (routeName) {
       case HomePage.routeName:
         return settings.homeNavItem.routeBuilder(context, topLevel: topLevel);
       case SearchPage.routeName:
@@ -88,21 +99,21 @@ class AvesNavItem extends Equatable {
           context: context,
           parentCollection: topLevel ? currentCollection?.copyWith() : currentCollection,
         );
+      case CollectionPage.routeName:
+        return CollectionPage.buildMaterialPageRoute(
+          source: context.read<CollectionSource>(),
+          filters: filters,
+        );
       default:
         return MaterialPageRoute(
-          settings: RouteSettings(name: route),
-          builder: _materialPageBuilder(route),
+          settings: RouteSettings(name: routeName),
+          builder: _materialPageBuilder(routeName),
         );
     }
   }
 
   WidgetBuilder _materialPageBuilder(String route) {
     switch (route) {
-      case CollectionPage.routeName:
-        return (context) => CollectionPage(
-          source: context.read<CollectionSource>(),
-          filters: filters,
-        );
       case AlbumListPage.routeName:
         return (_) => const AlbumListPage(initialGroup: null);
       case CountryListPage.routeName:
@@ -128,14 +139,14 @@ class AvesNavItem extends Equatable {
 
   static AvesNavItem _fromMap(Map<String, Object?> json) {
     return AvesNavItem(
-      route: json['route'] as String,
+      routeName: json['route'] as String,
       filters: (json['filters'] as List?)?.map(CollectionFilter.fromJson).nonNulls.toSet(),
       path: json['path'] as String?,
     );
   }
 
   Map<String, Object?> _toMap() => {
-    'route': route,
+    'route': routeName,
     if (filters != null) 'filters': filters!.map((v) => v.toJsonMap()).toList(),
     'path': ?path,
   };

@@ -1,14 +1,10 @@
 import 'package:flutter/widgets.dart';
 
 // scale icons according to text scale
-class FontSizeIconTheme extends StatelessWidget {
-  final Widget child;
-
-  const new({
-    super.key,
-    required this.child,
-  });
-
+class const FontSizeIconTheme({
+  super.key,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);

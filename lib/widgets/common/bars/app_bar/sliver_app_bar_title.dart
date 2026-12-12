@@ -3,14 +3,10 @@ import 'package:material_ui/material_ui.dart';
 // as of Flutter v2.8.1, fading opacity in `SliverAppBar`
 // is not applied to title when `appBarTheme.titleTextStyle` is defined,
 // so this wrapper manually applies opacity to the default text style
-class SliverAppBarTitleWrapper extends StatelessWidget {
-  final Widget child;
-
-  const new({
-    super.key,
-    required this.child,
-  });
-
+class const SliverAppBarTitleWrapper({
+  super.key,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final toolbarOpacity = context.dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>()!.toolbarOpacity;

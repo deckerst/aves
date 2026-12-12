@@ -21,7 +21,7 @@ class const Sweeper({
 class _SweeperState extends State<Sweeper> with SingleTickerProviderStateMixin {
   late AnimationController _angleAnimationController;
   late CurvedAnimation _angleAnimation;
-  late Animation<double> _angle;
+  late Animation<double> _angleTween;
   bool _isAppearing = false;
 
   bool get isToggled => widget.toggledNotifier.value;
@@ -40,7 +40,7 @@ class _SweeperState extends State<Sweeper> with SingleTickerProviderStateMixin {
       parent: _angleAnimationController,
       curve: Curves.easeInOutCubic,
     );
-    _angle = Tween(
+    _angleTween = Tween(
       begin: startAngle - sweepAngle * (centerSweep ? .5 : 0),
       end: startAngle + pi * 2 - sweepAngle * (centerSweep ? .5 : 1),
     ).animate(_angleAnimation);
@@ -82,7 +82,7 @@ class _SweeperState extends State<Sweeper> with SingleTickerProviderStateMixin {
           builder: (context, value, child) {
             return ClipPath(
               clipper: _SweepClipPath(
-                startAngle: _angle.value,
+                startAngle: _angleTween.value,
                 sweepAngle: widget.sweepAngle,
               ),
               child: widget.builder(context),

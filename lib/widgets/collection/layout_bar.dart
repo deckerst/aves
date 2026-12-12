@@ -47,6 +47,8 @@ class _LayoutBarState extends State<LayoutBar> {
     _subscriptions
       ..forEach((sub) => sub.cancel())
       ..clear();
+    _sortReversedNotifier.dispose();
+    _shuffleNotifier.dispose();
     super.dispose();
   }
 

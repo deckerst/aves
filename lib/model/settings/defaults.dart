@@ -50,10 +50,10 @@ class SettingsDefaults {
     ExplorerPage.routeName,
   ];
   static final bottomNavigationActions = [
-    const AvesNavItem(route: CollectionPage.routeName),
-    AvesNavItem(route: CollectionPage.routeName, filters: {MimeFilter.video}),
-    AvesNavItem(route: CollectionPage.routeName, filters: {FavouriteFilter.instance}),
-    const AvesNavItem(route: AlbumListPage.routeName),
+    const AvesNavItem(routeName: CollectionPage.routeName),
+    AvesNavItem(routeName: CollectionPage.routeName, filters: {MimeFilter.video}),
+    AvesNavItem(routeName: CollectionPage.routeName, filters: {FavouriteFilter.instance}),
+    const AvesNavItem(routeName: AlbumListPage.routeName),
   ];
 
   // collection
@@ -64,6 +64,7 @@ class SettingsDefaults {
   ];
   static const collectionSelectionQuickActions = <EntrySetAction>[
     .share,
+    .move,
     .delete,
   ];
   static const thumbnailCredentialValidity = <C2paValidity>[];

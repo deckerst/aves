@@ -11,9 +11,9 @@ import 'package:aves/theme/icons.dart';
 import 'package:aves/utils/android_file_utils.dart';
 import 'package:aves/view/view.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
-import 'package:aves/widgets/common/bars/app_bar.dart';
-import 'package:aves/widgets/common/bars/app_bar_subtitle.dart';
-import 'package:aves/widgets/common/bars/app_bar_title.dart';
+import 'package:aves/widgets/common/bars/app_bar/app_bar.dart';
+import 'package:aves/widgets/common/bars/app_bar/subtitle.dart';
+import 'package:aves/widgets/common/bars/app_bar/title.dart';
 import 'package:aves/widgets/common/bars/crumb_line.dart';
 import 'package:aves/widgets/common/basic/font_size_icon_theme.dart';
 import 'package:aves/widgets/common/basic/popup/menu_row.dart';
@@ -131,13 +131,7 @@ class _ExplorerAppBarState extends State<ExplorerAppBar> with WidgetsBindingObse
       if (_volumes.length > 1) _buildVolumeSelector(context),
       PopupMenuButton<ExplorerAction>(
         itemBuilder: (context) {
-          return [
-            ExplorerAction.addShortcut,
-            ExplorerAction.setHome,
-            ExplorerAction.hide,
-            null,
-            ExplorerAction.stats,
-          ].map<PopupMenuEntry<ExplorerAction>>((v) {
+          return ExplorerActions.appBarItemBrowsing.map<PopupMenuEntry<ExplorerAction>>((v) {
             if (v == null) return const PopupMenuDivider();
             return PopupMenuItem(
               value: v,
@@ -218,12 +212,9 @@ class _ExplorerAppBarState extends State<ExplorerAppBar> with WidgetsBindingObse
 
   void _goToCollectionPage(BuildContext context, CollectionFilter filter) {
     Navigator.maybeOf(context)?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: CollectionPage.routeName),
-        builder: (context) => CollectionPage(
-          source: context.read<CollectionSource>(),
-          filters: {filter},
-        ),
+      CollectionPage.buildMaterialPageRoute(
+        source: context.read<CollectionSource>(),
+        filters: {filter},
       ),
     );
   }

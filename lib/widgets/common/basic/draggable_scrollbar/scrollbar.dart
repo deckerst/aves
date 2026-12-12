@@ -64,7 +64,7 @@ class const DraggableScrollbar({
   @override
   State<DraggableScrollbar> createState() => _DraggableScrollbarState();
 
-  static const double labelThumbPadding = 16;
+  static const double labelThumbPadding = 8;
 
   static Widget buildScrollThumbAndLabel({
     required Widget scrollThumb,
@@ -107,7 +107,7 @@ class _DraggableScrollbarState extends State<DraggableScrollbar> with TickerProv
   Map<double, String>? _percentCrumbs;
   final Map<double, String> _viewportCrumbs = {};
 
-  static const double crumbPadding = 30;
+  static const double crumbVerticalPadding = 30;
   static const double crumbMinViewportRatio = 4;
 
   @override
@@ -319,13 +319,13 @@ class _DraggableScrollbarState extends State<DraggableScrollbar> with TickerProv
       final maxOffset = thumbMaxScrollExtent;
       final position = controller.position;
       if (position.maxScrollExtent / position.viewportDimension > crumbMinViewportRatio) {
-        double lastLabelOffset = -crumbPadding;
+        double lastLabelOffset = -crumbVerticalPadding;
         _percentCrumbs ??= crumbsBuilder();
         _percentCrumbs!.entries.forEach((kv) {
           final percent = kv.key;
           final label = kv.value;
           final labelOffset = percent * maxOffset;
-          if (labelOffset >= lastLabelOffset + crumbPadding) {
+          if (labelOffset >= lastLabelOffset + crumbVerticalPadding) {
             lastLabelOffset = labelOffset;
             _viewportCrumbs[labelOffset] = label;
           }

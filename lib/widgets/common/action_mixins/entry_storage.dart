@@ -150,13 +150,10 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
                 onPressed: () {
                   if (navigator != null) {
                     navigator.pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        settings: const RouteSettings(name: CollectionPage.routeName),
-                        builder: (context) => CollectionPage(
-                          source: source,
-                          filters: {StoredAlbumFilter(destinationAlbum, source.getStoredAlbumDisplayName(context, destinationAlbum))},
-                          highlightTest: (entry) => newUris.contains(entry.uri),
-                        ),
+                      CollectionPage.buildMaterialPageRoute(
+                        source: source,
+                        filters: {StoredAlbumFilter(destinationAlbum, source.getStoredAlbumDisplayName(context, destinationAlbum))},
+                        highlightTest: (entry) => newUris.contains(entry.uri),
                       ),
                       (route) => false,
                     );
@@ -502,18 +499,11 @@ mixin EntryStorageMixin on FeedbackMixin, PermissionAwareMixin, SizeAwareMixin, 
         targetFilters.removeWhere((f) => f is StoredAlbumFilter);
         targetFilters.add(StoredAlbumFilter(destinationAlbum, source.getStoredAlbumDisplayName(context, destinationAlbum)));
       }
-      unawaited(
-        Navigator.maybeOf(context)?.pushAndRemoveUntil(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: CollectionPage.routeName),
-            builder: (context) => CollectionPage(
-              source: source,
-              filters: targetFilters,
-              highlightTest: highlightTest,
-            ),
-          ),
-          (route) => false,
-        ),
+      CollectionPage.goToTopLevel(
+        context: context,
+        source: source,
+        filters: targetFilters,
+        highlightTest: highlightTest,
       );
     } else {
       // track in current page, without navigation

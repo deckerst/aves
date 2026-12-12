@@ -98,7 +98,7 @@ class _MagnifierGestureDetectorState extends State<MagnifierGestureDetector> {
 
     return RawGestureDetector(
       gestures: gestures,
-      behavior: widget.behavior ?? HitTestBehavior.translucent,
+      behavior: widget.behavior ?? .translucent,
       child: widget.child,
     );
   }

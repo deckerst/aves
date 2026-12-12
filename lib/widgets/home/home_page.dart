@@ -271,7 +271,7 @@ class _HomePageState extends State<HomePage> with FeedbackMixin {
           final source = context.read<CollectionSource>();
           if (source.loadedScope != CollectionSource.fullScope) {
             await reportService.log('Initialize source to start app with mode=$appMode, loaded scope=${source.loadedScope}');
-            final loadTopEntriesFirst = settings.homeNavItem.route == CollectionPage.routeName && settings.homeCustomCollection.isEmpty;
+            final loadTopEntriesFirst = settings.homeNavItem.routeName == CollectionPage.routeName && settings.homeCustomCollection.isEmpty;
             source.canAnalyze = true;
             await source.init(scope: CollectionSource.fullScope, loadTopEntriesFirst: loadTopEntriesFirst);
           }
@@ -422,8 +422,8 @@ class _HomePageState extends State<HomePage> with FeedbackMixin {
       case .previewMap:
       case .screenSaver:
       case .slideshow:
-        routeName = _initialRouteName ?? settings.homeNavItem.route;
-        filters = _initialFilters ?? (settings.homeNavItem.route == CollectionPage.routeName ? settings.homeCustomCollection : {});
+        routeName = _initialRouteName ?? settings.homeNavItem.routeName;
+        filters = _initialFilters ?? (settings.homeNavItem.routeName == CollectionPage.routeName ? settings.homeCustomCollection : {});
     }
     Route buildRoute(WidgetBuilder builder) => DirectMaterialPageRoute(
       settings: RouteSettings(name: routeName),
@@ -470,7 +470,11 @@ class _HomePageState extends State<HomePage> with FeedbackMixin {
         return buildRoute((context) => const SettingsPage());
       case CollectionPage.routeName:
       default:
-        return buildRoute((context) => CollectionPage(source: source, filters: filters));
+        final routeFilters = filters.nonNulls.toSet();
+        return DirectMaterialPageRoute(
+          settings: CollectionRouteSettings(filters: routeFilters),
+          builder: (context) => CollectionPage(source: source, filters: routeFilters),
+        );
     }
   }
 }

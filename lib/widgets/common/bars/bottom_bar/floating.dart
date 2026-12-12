@@ -4,37 +4,39 @@ import 'dart:math';
 import 'package:aves/widgets/common/basic/draggable_scrollbar/notifications.dart';
 import 'package:material_ui/material_ui.dart';
 
-class const FloatingNavBar({
-    super.key,
-    required final ScrollController? scrollController,
-    required final Stream<DraggableScrollbarEvent> events,
-    required final double childHeight,
-    required final Widget child,
-  }) extends StatefulWidget {
+// wrap child so that it slides off screen from the bottom when scrolling
+class const FloatingBottomBar({
+  super.key,
+  required final ScrollController? scrollController,
+  // enabled if `scrollEvents` are provided
+  required final Stream<DraggableScrollbarEvent>? scrollEvents,
+  required final double childHeight,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
-  State<FloatingNavBar> createState() => _FloatingNavBarState();
+  State<FloatingBottomBar> createState() => _FloatingBottomBarState();
 }
 
-class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProviderStateMixin {
+class _FloatingBottomBarState extends State<FloatingBottomBar> with SingleTickerProviderStateMixin {
   final Set<StreamSubscription> _subscriptions = {};
-  late AnimationController _controller;
+  late AnimationController _animationController;
   late CurvedAnimation _animation;
-  late Animation<Offset> _offset;
+  late Animation<Offset> _offsetTween;
   double? _lastOffset;
   bool _isDragging = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _animationController = AnimationController(
       duration: const Duration(milliseconds: 200),
       vsync: this,
     );
     _animation = CurvedAnimation(
-      parent: _controller,
+      parent: _animationController,
       curve: Curves.linear,
     );
-    _offset =
+    _offsetTween =
         Tween<Offset>(
           begin: const Offset(0, 0),
           end: const Offset(0, 1),
@@ -46,12 +48,14 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
   }
 
   @override
-  void didUpdateWidget(covariant FloatingNavBar oldWidget) {
+  void didUpdateWidget(covariant FloatingBottomBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _unregisterWidget(oldWidget);
+    _registerWidget(widget);
 
-    if (oldWidget.scrollController != widget.scrollController) {
-      _unregisterWidget(oldWidget);
-      _registerWidget(widget);
+    if (widget.scrollEvents == null) {
+      // reset position to pinned
+      _animationController.reverse();
     }
   }
 
@@ -59,17 +63,20 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
   void dispose() {
     _unregisterWidget(widget);
     _animation.dispose();
-    _controller.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
-  void _registerWidget(FloatingNavBar widget) {
+  void _registerWidget(FloatingBottomBar widget) {
     _lastOffset = null;
-    widget.scrollController?.addListener(_onScrollChanged);
-    _subscriptions.add(widget.events.listen(_onDraggableScrollBarEvent));
+    final scrollEvents = widget.scrollEvents;
+    if (scrollEvents != null) {
+      widget.scrollController?.addListener(_onScrollChanged);
+      _subscriptions.add(scrollEvents.listen(_onDraggableScrollBarEvent));
+    }
   }
 
-  void _unregisterWidget(FloatingNavBar widget) {
+  void _unregisterWidget(FloatingBottomBar widget) {
     widget.scrollController?.removeListener(_onScrollChanged);
     _subscriptions
       ..forEach((sub) => sub.cancel())
@@ -79,7 +86,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return SlideTransition(
-      position: _offset,
+      position: _offsetTween,
       child: widget.child,
     );
   }
@@ -96,12 +103,12 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
     final childHeight = widget.childHeight;
     final after = scrollController.position.extentAfter;
     if (after < childHeight && delta > 0) {
-      newValue = min(_controller.value, after / childHeight);
+      newValue = min(_animationController.value, after / childHeight);
     } else if (!_isDragging || delta > 0) {
-      newValue = _controller.value + delta / childHeight;
+      newValue = _animationController.value + delta / childHeight;
     }
     if (newValue != null) {
-      _controller.value = newValue.clamp(0.0, 1.0);
+      _animationController.value = newValue.clamp(0.0, 1.0);
     }
   }
 

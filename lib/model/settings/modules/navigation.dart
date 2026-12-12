@@ -30,13 +30,13 @@ mixin NavigationSettings on SettingsAccess {
   AvesNavItem get homeNavItem {
     switch (homePage) {
       case .collection:
-        return AvesNavItem(route: CollectionPage.routeName, filters: homeCustomCollection);
+        return AvesNavItem(routeName: CollectionPage.routeName, filters: homeCustomCollection);
       case .albums:
-        return const AvesNavItem(route: AlbumListPage.routeName);
+        return const AvesNavItem(routeName: AlbumListPage.routeName);
       case .tags:
-        return const AvesNavItem(route: TagListPage.routeName);
+        return const AvesNavItem(routeName: TagListPage.routeName);
       case .explorer:
-        return AvesNavItem(route: ExplorerPage.routeName, path: homeCustomExplorerPath);
+        return AvesNavItem(routeName: ExplorerPage.routeName, path: homeCustomExplorerPath);
     }
   }
 

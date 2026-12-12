@@ -134,13 +134,10 @@ class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
                   final source = _collection.source;
                   final newUri = newFields[EntryFields.uri] as String?;
                   navigator.pushAndRemoveUntil(
-                    MaterialPageRoute(
-                      settings: const RouteSettings(name: CollectionPage.routeName),
-                      builder: (context) => CollectionPage(
-                        source: source,
-                        filters: {StoredAlbumFilter(destinationAlbum, source.getStoredAlbumDisplayName(context, destinationAlbum))},
-                        highlightTest: (entry) => entry.uri == newUri,
-                      ),
+                    CollectionPage.buildMaterialPageRoute(
+                      source: source,
+                      filters: {StoredAlbumFilter(destinationAlbum, source.getStoredAlbumDisplayName(context, destinationAlbum))},
+                      highlightTest: (entry) => entry.uri == newUri,
                     ),
                     (route) => false,
                   );

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## <a id="unreleased"></a>[Unreleased]
 
+### Changed
+
+- selection action bar at the bottom
+- menu review
+
 ## <a id="v1.15.14"></a>[v1.15.14] - 2026-12-05
 
 ### Added

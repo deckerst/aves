@@ -65,10 +65,10 @@ class _AvesMagnifierState extends State<AvesMagnifier> with TickerProviderStateM
   DateTime _lastScaleGestureDate = DateTime.now();
 
   late AnimationController _scaleAnimationController;
-  late Animation<double> _scaleAnimation;
+  late Animation<double> _scaleTween;
 
   late AnimationController _positionAnimationController;
-  late Animation<Offset> _positionAnimation;
+  late Animation<Offset> _positionTween;
   late CurvedAnimation _panningCurvedAnimation;
 
   static const _flingPointerKind = PointerDeviceKind.unknown;
@@ -133,11 +133,11 @@ class _AvesMagnifierState extends State<AvesMagnifier> with TickerProviderStateM
   }
 
   void handleScaleAnimation() {
-    setScale(_scaleAnimation.value, ChangeSource.animation);
+    setScale(_scaleTween.value, ChangeSource.animation);
   }
 
   void handlePositionAnimate() {
-    controller.update(position: _positionAnimation.value, source: ChangeSource.animation);
+    controller.update(position: _positionTween.value, source: ChangeSource.animation);
   }
 
   Stopwatch? _scaleStopwatch;
@@ -283,10 +283,10 @@ class _AvesMagnifierState extends State<AvesMagnifier> with TickerProviderStateM
           scale: currentScale,
         );
         if (currentPosition != newPosition) {
-          final tween = Tween<Offset>(begin: currentPosition, end: newPosition);
-          _positionAnimation = tween.animate(_panningCurvedAnimation);
+          final positionTween = Tween<Offset>(begin: currentPosition, end: newPosition);
+          _positionTween = positionTween.animate(_panningCurvedAnimation);
           _positionAnimationController
-            ..duration = _getAnimationDurationForVelocity(curve: panningAnimationCurve, tween: tween, targetPixelPerSecond: pps)
+            ..duration = _getAnimationDurationForVelocity(curve: panningAnimationCurve, tween: positionTween, targetPixelPerSecond: pps)
             ..forward(from: 0.0);
         }
       }
@@ -388,17 +388,14 @@ class _AvesMagnifierState extends State<AvesMagnifier> with TickerProviderStateM
   }
 
   void animateScale(double? from, double? to) {
-    _scaleAnimation = Tween<double>(
-      begin: from,
-      end: to,
-    ).animate(_scaleAnimationController);
+    _scaleTween = Tween<double>(begin: from, end: to).animate(_scaleAnimationController);
     _scaleAnimationController
       ..value = 0.0
       ..fling(velocity: 0.4);
   }
 
   void animatePosition(Offset from, Offset to) {
-    _positionAnimation = Tween<Offset>(begin: from, end: to).animate(_positionAnimationController);
+    _positionTween = Tween<Offset>(begin: from, end: to).animate(_positionAnimationController);
     _positionAnimationController
       ..value = 0.0
       ..fling(velocity: 0.4);

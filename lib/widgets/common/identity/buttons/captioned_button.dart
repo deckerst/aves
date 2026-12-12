@@ -148,17 +148,12 @@ class _CaptionedButtonState extends State<CaptionedButton> {
   }
 }
 
-class CaptionedButtonText extends StatelessWidget {
-  final String text;
-  final bool enabled;
-
+class const CaptionedButtonText({
+  super.key,
+  required final String text,
+  required final bool enabled,
+}) extends StatelessWidget {
   static const int maxLines = 2;
-
-  const new({
-    super.key,
-    required this.text,
-    required this.enabled,
-  });
 
   @override
   Widget build(BuildContext context) {

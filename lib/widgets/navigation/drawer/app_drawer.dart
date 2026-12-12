@@ -282,7 +282,7 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
     const leading = DrawerPageIcon(route: displayRoute);
     const title = DrawerPageTitle(route: displayRoute);
 
-    switch (settings.homeNavItem.route) {
+    switch (settings.homeNavItem.routeName) {
       case CollectionPage.routeName:
         final filters = settings.homeCustomCollection;
         if (filters.isNotEmpty) {
@@ -299,7 +299,7 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
           return PageNavTile(
             leading: leading,
             title: title,
-            navItem: AvesNavItem(route: ExplorerPage.routeName, path: path),
+            navItem: AvesNavItem(routeName: ExplorerPage.routeName, path: path),
             isSelected: () => widget.currentExplorerPath == path,
           );
         }
@@ -396,7 +396,7 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
           // key is expected by test driver
           key: Key('drawer-page-$route'),
           trailing: trailing,
-          navItem: AvesNavItem(route: route),
+          navItem: AvesNavItem(routeName: route),
         );
       }),
     ];
@@ -419,6 +419,6 @@ class _AppDrawerState extends State<AppDrawer> with WidgetsBindingObserver {
   Widget get debugTile => const PageNavTile(
     // key is expected by test driver
     key: Key('drawer-debug'),
-    navItem: AvesNavItem(route: AppDebugPage.routeName),
+    navItem: AvesNavItem(routeName: AppDebugPage.routeName),
   );
 }

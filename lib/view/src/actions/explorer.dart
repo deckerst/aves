@@ -10,6 +10,8 @@ extension ExtraExplorerActionView on ExplorerAction {
       .addShortcut => l10n.collectionActionAddShortcut,
       .setHome => l10n.collectionActionSetHome,
       .hide => l10n.chipActionHide,
+      .map => l10n.menuActionMap,
+      .slideshow => l10n.menuActionSlideshow,
       .stats => l10n.menuActionStats,
     };
   }
@@ -21,6 +23,8 @@ extension ExtraExplorerActionView on ExplorerAction {
       .addShortcut => AIcons.addShortcut,
       .setHome => AIcons.home,
       .hide => AIcons.hide,
+      .map => AIcons.map,
+      .slideshow => AIcons.slideshow,
       .stats => AIcons.stats,
     };
   }

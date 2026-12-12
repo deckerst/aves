@@ -9,13 +9,10 @@ class const ScrollLabel({
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: animation,
-      child: Container(
-        margin: const EdgeInsetsDirectional.only(end: 12.0),
-        child: Material(
-          elevation: 4.0,
-          borderRadius: const BorderRadius.all(Radius.circular(16)),
-          child: child,
-        ),
+      child: Material(
+        elevation: 4.0,
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        child: child,
       ),
     );
   }

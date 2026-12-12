@@ -5,20 +5,13 @@ import 'package:aves/widgets/common/fx/blurred.dart';
 import 'package:aves/widgets/common/fx/borders.dart';
 import 'package:material_ui/material_ui.dart';
 
-class OverlayButton extends StatefulWidget {
-  final Animation<double> scale;
-  final BorderRadius? borderRadius;
-  final FocusNode? focusNode;
-  final Widget child;
-
-  const new({
-    super.key,
-    this.scale = kAlwaysCompleteAnimation,
-    this.borderRadius,
-    this.focusNode,
-    required this.child,
-  });
-
+class const OverlayButton({
+  super.key,
+  final Animation<double> scale = kAlwaysCompleteAnimation,
+  final BorderRadius? borderRadius,
+  final FocusNode? focusNode,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<OverlayButton> createState() => _OverlayButtonState();
 
@@ -126,18 +119,12 @@ class _OverlayButtonState extends State<OverlayButton> {
   void _onFocusChanged() => _focusedNotifier.value = widget.focusNode?.hasFocus ?? false;
 }
 
-class ScalingOverlayTextButton extends StatelessWidget {
-  final Animation<double> scale;
-  final VoidCallback? onPressed;
-  final Widget child;
-
-  const new({
-    super.key,
-    required this.scale,
-    this.onPressed,
-    required this.child,
-  });
-
+class const ScalingOverlayTextButton({
+  super.key,
+  required final Animation<double> scale,
+  final VoidCallback? onPressed,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizeTransition(
@@ -150,16 +137,11 @@ class ScalingOverlayTextButton extends StatelessWidget {
   }
 }
 
-class OverlayTextButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-  final Widget child;
-
-  const new({
-    super.key,
-    this.onPressed,
-    required this.child,
-  });
-
+class const OverlayTextButton({
+  super.key,
+  final VoidCallback? onPressed,
+  required final Widget child,
+}) extends StatelessWidget {
   static const _borderRadius = 123.0;
   static final _minSize = WidgetStateProperty.all<Size>(const Size(kMinInteractiveDimension, kMinInteractiveDimension));
 

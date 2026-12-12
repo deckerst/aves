@@ -7,16 +7,11 @@ import 'package:aves/widgets/common/extensions/theme.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
 
-class SourceStateAwareAppBarTitle extends StatelessWidget {
-  final Widget title;
-  final CollectionSource source;
-
-  const new({
-    super.key,
-    required this.title,
-    required this.source,
-  });
-
+class const SourceStateAwareAppBarTitle({
+  super.key,
+  required final Widget title,
+  required final CollectionSource source,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -49,14 +44,10 @@ class SourceStateAwareAppBarTitle extends StatelessWidget {
   }
 }
 
-class SourceStateSubtitle extends StatelessWidget {
-  final CollectionSource source;
-
-  const new({
-    super.key,
-    required this.source,
-  });
-
+class const SourceStateSubtitle({
+  super.key,
+  required final CollectionSource source,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sourceState = source.state;

@@ -409,15 +409,10 @@ class CollectionSearchDelegate extends AvesSearchDelegate with FeedbackMixin, Va
 
   void _jumpToCollectionPage(BuildContext context, Set<CollectionFilter> filters) {
     clean();
-    Navigator.maybeOf(context)?.pushAndRemoveUntil(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: CollectionPage.routeName),
-        builder: (context) => CollectionPage(
-          source: source,
-          filters: filters,
-        ),
-      ),
-      (route) => false,
+    CollectionPage.goToTopLevel(
+      context: context,
+      source: source,
+      filters: filters,
     );
   }
 }

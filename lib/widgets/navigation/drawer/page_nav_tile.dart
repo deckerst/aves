@@ -15,7 +15,7 @@ class const PageNavTile({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final routeName = navItem.route;
+    final routeName = navItem.routeName;
     return SafeArea(
       top: false,
       bottom: false,

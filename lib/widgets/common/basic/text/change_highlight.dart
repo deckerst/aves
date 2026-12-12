@@ -15,8 +15,8 @@ class const ChangeHighlightText(
 
 class _ChangeHighlightTextState extends State<ChangeHighlightText> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late CurvedAnimation _animation;
-  late Animation<TextStyle> _styleAnimation;
+  CurvedAnimation? _animation;
+  late Animation<TextStyle> _styleTween;
 
   @override
   void initState() {
@@ -53,14 +53,14 @@ class _ChangeHighlightTextState extends State<ChangeHighlightText> with SingleTi
 
   @override
   void dispose() {
-    _animation.dispose();
+    _animation?.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = _styleAnimation.value;
+    final textStyle = _styleTween.value;
     return IconTheme.merge(
       data: IconThemeData(
         shadows: textStyle.shadows,
@@ -91,11 +91,12 @@ class _ChangeHighlightTextState extends State<ChangeHighlightText> with SingleTi
         ),
       ],
     );
+    _animation?.dispose();
     _animation = CurvedAnimation(
       parent: _controller,
       curve: widget.curve,
     );
-    _styleAnimation = ShadowedTextStyleTween(begin: changedStyle, end: style).animate(_animation);
+    _styleTween = ShadowedTextStyleTween(begin: changedStyle, end: style).animate(_animation!);
   }
 
   // `TextSpan.compareTo()` does not compare deep in `WidgetSpan`s

@@ -81,7 +81,7 @@ abstract class ChooserQuickButtonState<T extends ChooserQuickButton<U>, U> exten
         ),
       ),
       child: AGestureDetector(
-        behavior: HitTestBehavior.opaque,
+        behavior: .opaque,
         onLongPressStart: _hasChooser ? _showChooser : null,
         onLongPressMoveUpdate: _hasChooser ? _moveUpdateStreamController.add : null,
         onLongPressEnd: _hasChooser

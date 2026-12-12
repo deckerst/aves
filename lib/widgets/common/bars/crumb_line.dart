@@ -6,21 +6,14 @@ import 'package:aves/widgets/common/identity/aves_filter_chip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class CrumbLine<T> extends StatefulWidget {
-  final List<String> Function(BuildContext context) split;
-  final T Function(BuildContext context, int index) combine;
-  final void Function(T combined) onTap;
-  final WidgetBuilder? lastCrumbBuilder;
-
+class const CrumbLine<T>({
+  super.key,
+  required final List<String> Function(BuildContext context) split,
+  required final T Function(BuildContext context, int index) combine,
+  required final void Function(T combined) onTap,
+  required final WidgetBuilder? lastCrumbBuilder,
+}) extends StatefulWidget {
   static const EdgeInsets padding = EdgeInsets.only(top: 4, bottom: 8);
-
-  const new({
-    super.key,
-    required this.split,
-    required this.combine,
-    required this.onTap,
-    required this.lastCrumbBuilder,
-  });
 
   @override
   State<CrumbLine<T>> createState() => _CrumbLineState<T>();

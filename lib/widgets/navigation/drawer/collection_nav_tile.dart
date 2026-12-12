@@ -50,27 +50,16 @@ class const CollectionNavTile({
   }
 
   Future<void> _goToCollection(BuildContext context) async {
-    final _filters = filters;
-    if (_filters != null) {
-      for (final filter in _filters) {
-        if (filter != null) {
-          if (!await unlockFilter(context, filter)) return;
-        }
-      }
+    final routeFilters = {...?filters?.nonNulls};
+    for (final filter in routeFilters) {
+      if (!await unlockFilter(context, filter)) return;
     }
 
     Navigator.maybeOf(context)?.pop();
-    unawaited(
-      Navigator.maybeOf(context)?.pushAndRemoveUntil(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: CollectionPage.routeName),
-          builder: (context) => CollectionPage(
-            source: context.read<CollectionSource>(),
-            filters: _filters,
-          ),
-        ),
-        (route) => false,
-      ),
+    CollectionPage.goToTopLevel(
+      context: context,
+      source: context.read<CollectionSource>(),
+      filters: routeFilters,
     );
   }
 }

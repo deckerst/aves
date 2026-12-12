@@ -5,11 +5,7 @@ import 'package:aves/widgets/filter_grids/common/action_delegates/chip_set.dart'
 import 'package:aves/widgets/filter_grids/places_page.dart';
 import 'package:aves_model/aves_model.dart';
 
-class PlaceChipSetActionDelegate extends ChipSetActionDelegate<LocationFilter> {
-  final Iterable<FilterGridItem<LocationFilter>> _items;
-
-  new(Iterable<FilterGridItem<LocationFilter>> items) : _items = items;
-
+class PlaceChipSetActionDelegate(final Iterable<FilterGridItem<LocationFilter>> _items) extends ChipSetActionDelegate<LocationFilter> {
   @override
   Iterable<FilterGridItem<LocationFilter>> get allItems => _items;
 

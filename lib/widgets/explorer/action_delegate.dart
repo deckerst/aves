@@ -12,7 +12,9 @@ import 'package:aves/widgets/dialogs/add_shortcut_dialog.dart';
 import 'package:aves/widgets/dialogs/aves_dialog.dart';
 import 'package:aves/widgets/explorer/page.dart';
 import 'package:aves/widgets/filter_grids/common/action_delegates/chip.dart';
+import 'package:aves/widgets/map/map_page.dart';
 import 'package:aves/widgets/stats/stats_page.dart';
+import 'package:aves/widgets/viewer/slideshow_page.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -32,6 +34,8 @@ class ExplorerActionDelegate({
       case .setHome:
         return isMain && !useTvLayout;
       case .hide:
+      case .map:
+      case .slideshow:
       case .stats:
         return isMain;
     }
@@ -42,6 +46,8 @@ class ExplorerActionDelegate({
       case .addShortcut:
       case .setHome:
       case .hide:
+      case .map:
+      case .slideshow:
       case .stats:
         return true;
     }
@@ -56,6 +62,10 @@ class ExplorerActionDelegate({
         _setHome(context);
       case .hide:
         _hide(context);
+      case .map:
+        _goToMap(context);
+      case .slideshow:
+        _goToSlideshow(context);
       case .stats:
         _goToStats(context);
     }
@@ -63,13 +73,17 @@ class ExplorerActionDelegate({
 
   PathFilter _getPathFilter() => PathFilter(directory.dirPath);
 
+  CollectionLens _getPathCollection(BuildContext context) {
+    return CollectionLens(
+      source: context.read<CollectionSource>(),
+      filters: {_getPathFilter()},
+    );
+  }
+
   Future<void> _addShortcut(BuildContext context) async {
+    final collection = _getPathCollection(context);
     final filter = _getPathFilter();
     final defaultName = filter.getLabel(context);
-    final collection = CollectionLens(
-      source: context.read<CollectionSource>(),
-      filters: {filter},
-    );
 
     final result = await showAvesDialog<(AvesEntry?, String)>(
       context: context,
@@ -104,12 +118,37 @@ class ExplorerActionDelegate({
     }
   }
 
-  void _goToStats(BuildContext context) {
-    final collection = CollectionLens(
-      source: context.read<CollectionSource>(),
-      filters: {_getPathFilter()},
+  Future<void> _goToMap(BuildContext context) async {
+    final collection = _getPathCollection(context);
+    final mapCollection = CollectionLens(
+      source: collection.source,
+      fixedSelection: collection.sortedEntries.where((entry) => entry.hasGps).toList(),
     );
+    await Navigator.maybeOf(context)?.push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: MapPage.routeName),
+        builder: (context) => MapPage(collection: mapCollection),
+      ),
+    );
+  }
 
+  Future<void> _goToSlideshow(BuildContext context) async {
+    final collection = _getPathCollection(context);
+    await Navigator.maybeOf(context)?.push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: SlideshowPage.routeName),
+        builder: (context) {
+          return SlideshowPage(
+            source: collection.source,
+            sortedEntries: collection.sortedEntries,
+          );
+        },
+      ),
+    );
+  }
+
+  void _goToStats(BuildContext context) {
+    final collection = _getPathCollection(context);
     Navigator.maybeOf(context)?.push(
       MaterialPageRoute(
         settings: const RouteSettings(name: StatsPage.routeName),

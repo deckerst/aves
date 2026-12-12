@@ -52,21 +52,13 @@ class HighlightInfo extends ChangeNotifier {
 }
 
 @immutable
-class TrackEvent<T> {
-  final T item;
-  final TrackPredicate predicate;
-  final Alignment alignment;
-  final bool animate;
-  final Object? highlightItem;
-
-  const new(
-    this.item,
-    this.predicate,
-    this.alignment,
-    this.animate,
-    this.highlightItem,
-  );
-}
+class const TrackEvent<T>(
+  final T item,
+  final TrackPredicate predicate,
+  final Alignment alignment,
+  final bool animate,
+  final Object? highlightItem,
+);
 
 // `itemVisibility`: percent of the item tracked already visible in viewport
 // returns whether to proceed with tracking

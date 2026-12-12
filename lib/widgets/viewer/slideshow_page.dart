@@ -142,16 +142,11 @@ class _SlideshowPageState extends State<SlideshowPage> {
     final album = currentEntry.directory;
     final uri = currentEntry.uri;
 
-    Navigator.maybeOf(context)?.pushAndRemoveUntil(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: CollectionPage.routeName),
-        builder: (context) => CollectionPage(
-          source: source,
-          filters: album != null ? {StoredAlbumFilter(album, source.getStoredAlbumDisplayName(context, album))} : null,
-          highlightTest: (entry) => entry.uri == uri,
-        ),
-      ),
-      (route) => false,
+    CollectionPage.goToTopLevel(
+      context: context,
+      source: source,
+      filters: album != null ? {StoredAlbumFilter(album, source.getStoredAlbumDisplayName(context, album))} : null,
+      highlightTest: (entry) => entry.uri == uri,
     );
   }
 

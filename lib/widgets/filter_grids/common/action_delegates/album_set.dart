@@ -43,11 +43,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-class AlbumChipSetActionDelegate extends ChipSetActionDelegate<AlbumBaseFilter> with EntryEditorMixin, EntryStorageMixin {
-  final Iterable<FilterGridItem<AlbumBaseFilter>> _items;
-
-  new(Iterable<FilterGridItem<AlbumBaseFilter>> items) : _items = items;
-
+class AlbumChipSetActionDelegate(final Iterable<FilterGridItem<AlbumBaseFilter>> _items) extends ChipSetActionDelegate<AlbumBaseFilter> with EntryEditorMixin, EntryStorageMixin {
   @override
   Iterable<FilterGridItem<AlbumBaseFilter>> get allItems => _items;
 
@@ -94,7 +90,6 @@ class AlbumChipSetActionDelegate extends ChipSetActionDelegate<AlbumBaseFilter> 
     ChipSetAction action, {
     required AppMode appMode,
     required bool isSelecting,
-    required int itemCount,
     required Set<AlbumBaseFilter> selectedFilters,
   }) {
     final selectedSingleItem = selectedFilters.length == 1;
@@ -125,7 +120,6 @@ class AlbumChipSetActionDelegate extends ChipSetActionDelegate<AlbumBaseFilter> 
           action,
           appMode: appMode,
           isSelecting: isSelecting,
-          itemCount: itemCount,
           selectedFilters: selectedFilters,
         );
     }
@@ -135,7 +129,7 @@ class AlbumChipSetActionDelegate extends ChipSetActionDelegate<AlbumBaseFilter> 
   bool canApply(
     ChipSetAction action, {
     required bool isSelecting,
-    required int itemCount,
+    required int selectableItemCount,
     required Set<AlbumBaseFilter> selectedFilters,
   }) {
     switch (action) {
@@ -154,7 +148,7 @@ class AlbumChipSetActionDelegate extends ChipSetActionDelegate<AlbumBaseFilter> 
         return super.canApply(
           action,
           isSelecting: isSelecting,
-          itemCount: itemCount,
+          selectableItemCount: selectableItemCount,
           selectedFilters: selectedFilters,
         );
     }

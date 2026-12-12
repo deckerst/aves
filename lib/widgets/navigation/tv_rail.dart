@@ -27,18 +27,13 @@ class TvRailController {
   double offset = 0;
 }
 
-class TvRail extends StatefulWidget {
+class const TvRail({
+  super.key,
+  required final TvRailController controller,
+  final CollectionLens? collection,
+}) extends StatefulWidget {
   // collection loaded in the `CollectionPage`, if any
-  final CollectionLens? currentCollection;
-  final TvRailController controller;
-
   static const double minExtendedWidth = 256;
-
-  const new({
-    super.key,
-    required this.controller,
-    this.currentCollection,
-  });
 
   @override
   State<TvRail> createState() => _TvRailState();
@@ -51,7 +46,7 @@ class _TvRailState extends State<TvRail> {
 
   TvRailController get controller => widget.controller;
 
-  CollectionLens? get currentCollection => widget.currentCollection;
+  CollectionLens? get collection => widget.collection;
 
   @override
   void initState() {
@@ -81,11 +76,11 @@ class _TvRailState extends State<TvRail> {
   }
 
   void _registerWidget(TvRail widget) {
-    widget.currentCollection?.filterChangeNotifier.addListener(_onCollectionFilterChanged);
+    widget.collection?.filterChangeNotifier.addListener(_onCollectionFilterChanged);
   }
 
   void _unregisterWidget(TvRail widget) {
-    widget.currentCollection?.filterChangeNotifier.removeListener(_onCollectionFilterChanged);
+    widget.collection?.filterChangeNotifier.removeListener(_onCollectionFilterChanged);
   }
 
   @override
@@ -200,14 +195,14 @@ class _TvRailState extends State<TvRail> {
   List<_NavEntry> _buildTypeLinks() {
     final hiddenFilters = settings.hiddenFilters;
     final typeBookmarks = settings.drawerTypeBookmarks;
-    final currentFilters = currentCollection?.filters;
+    final currentFilters = collection?.filters;
     return typeBookmarks.where((filter) => !hiddenFilters.contains(filter)).map((filter) {
       bool isSelected() {
         if (currentFilters == null || currentFilters.length > 1) return false;
         return currentFilters.firstOrNull == filter;
       }
 
-      final homeRoute = settings.homeNavItem.route;
+      final homeRoute = settings.homeNavItem.routeName;
       return _NavEntry(
         icon: DrawerFilterIcon(filter: filter),
         label: DrawerFilterTitle(filter: filter),
@@ -219,7 +214,7 @@ class _TvRailState extends State<TvRail> {
   }
 
   List<_NavEntry> _buildAlbumLinks(BuildContext context) {
-    final currentFilters = currentCollection?.filters;
+    final currentFilters = collection?.filters;
     final albums = AppDrawer.effectiveAlbumBookmarks(context);
     return albums.map((filter) {
       bool isSelected() {
@@ -249,7 +244,7 @@ class _TvRailState extends State<TvRail> {
   }
 
   _NavEntry _routeNavEntry(String routeName) {
-    final homeRoute = settings.homeNavItem.route;
+    final homeRoute = settings.homeNavItem.routeName;
     return _NavEntry(
       icon: DrawerPageIcon(route: routeName),
       label: DrawerPageTitle(route: routeName),
@@ -260,7 +255,7 @@ class _TvRailState extends State<TvRail> {
   }
 
   void _goTo(String routeName) {
-    final navItem = AvesNavItem(route: routeName);
+    final navItem = AvesNavItem(routeName: routeName);
     Navigator.maybeOf(context)?.pushAndRemoveUntil(
       navItem.routeBuilder(context, topLevel: true),
       (route) => false,
@@ -268,15 +263,10 @@ class _TvRailState extends State<TvRail> {
   }
 
   void _goToCollection(BuildContext context, CollectionFilter? filter) {
-    Navigator.maybeOf(context)?.pushAndRemoveUntil(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: CollectionPage.routeName),
-        builder: (context) => CollectionPage(
-          source: context.read<CollectionSource>(),
-          filters: {filter},
-        ),
-      ),
-      (route) => false,
+    CollectionPage.goToTopLevel(
+      context: context,
+      source: context.read<CollectionSource>(),
+      filters: {filter},
     );
   }
 
