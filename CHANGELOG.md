@@ -10,6 +10,10 @@ All notable changes to this project will be documented in this file.
 - menu review
 - upgraded Flutter to stable v3.50.3
 
+### Fixed
+
+- scan/display of TIFF with broken metadata
+
 ## <a id="v1.15.14"></a>[v1.15.14] - 2026-12-05
 
 ### Added

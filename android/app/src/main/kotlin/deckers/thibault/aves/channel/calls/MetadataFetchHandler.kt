@@ -32,6 +32,7 @@ import com.drew.metadata.png.PngDirectory
 import com.drew.metadata.webp.WebpDirectory
 import com.drew.metadata.xmp.XmpDirectory
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
+import deckers.thibault.aves.glide.TiffFetcher
 import deckers.thibault.aves.metadata.ExifInterfaceHelper
 import deckers.thibault.aves.metadata.ExifInterfaceHelper.describeAll
 import deckers.thibault.aves.metadata.ExifInterfaceHelper.getSafeDateMillis
@@ -109,6 +110,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.beyka.tiffbitmapfactory.TiffBitmapFactory
 import org.json.JSONObject
 import org.mp4parser.boxes.threegpp.ts26244.LocationInformationBox
 import org.mp4parser.tools.Path
@@ -534,85 +536,84 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
     }
 
     private fun getImageDimensions(contentAddress: ContentAddress, sizeBytes: Long?): Size? {
-        var width = 0
-        var height = 0
-
         val mimeType = contentAddress.mimeType
-        if (MimeTypes.isImage(mimeType)) {
-            if (MimeTypes.isRaw(mimeType)) {
-                // for RAW images:
-                // - `BitmapFactory` yields the decoded preview dimensions instead of the RAW dimensions,
-                // - `ExifInterface` tags `TAG_IMAGE_[WIDTH|HEIGHT]` are documented as basic 0x0100|0x0101 tags,
-                //    but they are actually composite, preferentially from primary IFD, and the most reliable
-                //    (unless the library fails to parse the image),
-                // - `metadata-extractor` finds various tags in `Exif [IFD0/SubIFD]` directories:
-                //   - `TAG_IMAGE_[WIDTH|HEIGHT]` (0x0100|0x0101)
-                //   - `TAG_EXIF_IMAGE_[WIDTH|HEIGHT]` (0xA002|0xA003)
-                //   but they are not consistently reliable across formats.
-                if (canReadWithExifInterface(mimeType)) {
-                    try {
-                        Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
-                            val exifInterface = ExifInterface(input)
-                            exifInterface.getSafeInt(ExifInterface.TAG_IMAGE_WIDTH, acceptZero = false) { width = it }
-                            exifInterface.getSafeInt(ExifInterface.TAG_IMAGE_LENGTH, acceptZero = false) { height = it }
-                        }
-                    } catch (_: Exception) {
-                        // ignore
-                    }
+
+        if (MimeTypes.isRaw(mimeType)) {
+            getRawDimensions(context, contentAddress, sizeBytes)?.let { return it }
+        } else if (mimeType == MimeTypes.TIFF) {
+            getImageDimensionsByTiffDecode(context, contentAddress)?.let { return it }
+        } else if (MimeTypes.isImage(mimeType)) {
+            getImageDimensionsByBitmapDecode(context, contentAddress)?.let { return it }
+        }
+
+        return null
+    }
+
+
+    // for RAW images:
+    // - `BitmapFactory` yields the decoded preview dimensions instead of the RAW dimensions,
+    // - `ExifInterface` tags `TAG_IMAGE_[WIDTH|HEIGHT]` are documented as basic 0x0100|0x0101 tags,
+    //    but they are actually composite, preferentially from primary IFD, and the most reliable
+    //    (unless the library fails to parse the image),
+    // - `metadata-extractor` finds various tags in `Exif [IFD0/SubIFD]` directories:
+    //   - `TAG_IMAGE_[WIDTH|HEIGHT]` (0x0100|0x0101)
+    //   - `TAG_EXIF_IMAGE_[WIDTH|HEIGHT]` (0xA002|0xA003)
+    //   but they are not consistently reliable across formats.
+    private fun getRawDimensions(context: Context, contentAddress: ContentAddress, sizeBytes: Long?): Size? {
+        val mimeType = contentAddress.mimeType
+
+        if (canReadWithExifInterface(mimeType)) {
+            try {
+                Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
+                    val exifInterface = ExifInterface(input)
+                    var width = 0
+                    var height = 0
+                    exifInterface.getSafeInt(ExifInterface.TAG_IMAGE_WIDTH, acceptZero = false) { width = it }
+                    exifInterface.getSafeInt(ExifInterface.TAG_IMAGE_LENGTH, acceptZero = false) { height = it }
+                    if (width > 0 && height > 0) return Size(width, height)
                 }
-
-                if (width == 0 || height == 0) {
-                    if (canReadWithMetadataExtractor(mimeType)) {
-                        try {
-                            Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
-                                val metadata = MetadataExtractorHelper.safeRead(input, sizeBytes, contentAddress.path, MINIMAL_XMP_PARSING)
-
-                                for (dir in metadata.getDirectoriesOfType(ExifIFD0Directory::class.java)) {
-                                    dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_WIDTH) { width = it }
-                                    dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_HEIGHT) { height = it }
-                                }
-
-                                if (width == 0 || height == 0) {
-                                    for (dir in metadata.getDirectoriesOfType(ExifSubIFDDirectory::class.java)) {
-                                        dir.getSafeInt(ExifDirectoryBase.TAG_EXIF_IMAGE_WIDTH) { width = it }
-                                        dir.getSafeInt(ExifDirectoryBase.TAG_EXIF_IMAGE_HEIGHT) { height = it }
-                                    }
-                                }
-
-                                if (width == 0 || height == 0) {
-                                    for (dir in metadata.getDirectoriesOfType(ExifSubIFDDirectory::class.java)) {
-                                        dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_WIDTH) { width = it }
-                                        dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_HEIGHT) { height = it }
-                                    }
-                                }
-                            }
-                        } catch (_: Exception) {
-                            // ignore
-                        } catch (_: NoClassDefFoundError) {
-                            // ignore
-                        } catch (_: AssertionError) {
-                            // ignore
-                        }
-                    }
-                }
-            } else {
-                try {
-                    StorageUtils.openInputStream(context, contentAddress.uri)?.use { input ->
-                        val options = BitmapFactory.Options().apply {
-                            inJustDecodeBounds = true
-                        }
-                        BitmapFactory.decodeStream(input, null, options)
-                        width = options.outWidth
-                        height = options.outHeight
-                    }
-                } catch (_: Exception) {
-                    // ignore
-                }
+            } catch (_: Exception) {
+                // ignore
             }
         }
-        if (width > 0 && height > 0) {
-            return Size(width, height)
+
+        if (canReadWithMetadataExtractor(mimeType)) {
+            try {
+                Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
+                    val metadata = MetadataExtractorHelper.safeRead(input, sizeBytes, contentAddress.path, MINIMAL_XMP_PARSING)
+
+                    var width = 0
+                    var height = 0
+                    for (dir in metadata.getDirectoriesOfType(ExifIFD0Directory::class.java)) {
+                        dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_WIDTH) { width = it }
+                        dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_HEIGHT) { height = it }
+                    }
+
+                    if (width == 0 || height == 0) {
+                        for (dir in metadata.getDirectoriesOfType(ExifSubIFDDirectory::class.java)) {
+                            dir.getSafeInt(ExifDirectoryBase.TAG_EXIF_IMAGE_WIDTH) { width = it }
+                            dir.getSafeInt(ExifDirectoryBase.TAG_EXIF_IMAGE_HEIGHT) { height = it }
+                        }
+                    }
+
+                    if (width == 0 || height == 0) {
+                        for (dir in metadata.getDirectoriesOfType(ExifSubIFDDirectory::class.java)) {
+                            dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_WIDTH) { width = it }
+                            dir.getSafeInt(ExifDirectoryBase.TAG_IMAGE_HEIGHT) { height = it }
+                        }
+                    }
+
+                    if (width > 0 && height > 0) return Size(width, height)
+                }
+            } catch (_: Exception) {
+                // ignore
+            } catch (_: NoClassDefFoundError) {
+                // ignore
+            } catch (_: AssertionError) {
+                // ignore
+            }
         }
+
         return null
     }
 
@@ -1727,6 +1728,41 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
 
         private fun exifTagMapper(dir: Directory, tag: Tag): Pair<String, String> {
             return Pair(MetadataExtractorHelper.getTagName(tag), MetadataExtractorHelper.getTagDescription(dir, tag))
+        }
+
+        fun getImageDimensionsByBitmapDecode(context: Context, contentAddress: ContentAddress): Size? {
+            try {
+                StorageUtils.openInputStream(context, contentAddress.uri)?.use { input ->
+                    val options = BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
+                    }
+                    BitmapFactory.decodeStream(input, null, options)
+                    val width = options.outWidth
+                    val height = options.outHeight
+                    if (width > 0 && height > 0) return Size(width, height)
+                }
+            } catch (_: Exception) {
+                // ignore
+            }
+            return null
+        }
+
+        fun getImageDimensionsByTiffDecode(context: Context, contentAddress: ContentAddress): Size? {
+            try {
+                context.contentResolver.openFileDescriptor(contentAddress.uri, "r")?.use { pfd ->
+                    val fd = pfd.detachFd()
+                    val options = TiffFetcher.buildOptions().apply {
+                        inJustDecodeBounds = true
+                    }
+                    TiffBitmapFactory.decodeFileDescriptor(fd, options)
+                    val width = options.outWidth
+                    val height = options.outHeight
+                    if (width > 0 && height > 0) return Size(width, height)
+                }
+            } catch (_: Exception) {
+                // ignore
+            }
+            return null
         }
 
         private const val MASK_IS_ANIMATED = 1 shl 0

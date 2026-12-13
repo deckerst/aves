@@ -1,7 +1,6 @@
 package deckers.thibault.aves.model
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.core.net.toUri
@@ -11,7 +10,7 @@ import com.drew.metadata.jpeg.JpegDirectory
 import com.drew.metadata.mp4.Mp4Directory
 import com.drew.metadata.mp4.media.Mp4VideoDirectory
 import com.drew.metadata.photoshop.PsdHeaderDirectory
-import deckers.thibault.aves.glide.TiffFetcher
+import deckers.thibault.aves.channel.calls.MetadataFetchHandler
 import deckers.thibault.aves.metadata.ExifInterfaceHelper.getSafeDateMillis
 import deckers.thibault.aves.metadata.ExifInterfaceHelper.getSafeInt
 import deckers.thibault.aves.metadata.MediaMetadataRetrieverHelper.getSafeDateMillis
@@ -28,8 +27,6 @@ import deckers.thibault.aves.metadata.metadataextractor.SafeXmpReader
 import deckers.thibault.aves.storage.MediaStoreUriHelper
 import deckers.thibault.aves.storage.StorageUtils
 import deckers.thibault.aves.utils.MimeTypes
-import org.beyka.tiffbitmapfactory.TiffBitmapFactory
-import java.io.IOException
 import androidx.exifinterface.media.ExifInterfaceFork as ExifInterface
 
 class SourceEntry {
@@ -119,29 +116,29 @@ class SourceEntry {
     // expects entry with: uri, mimeType
     // finds: width, height, orientation/rotation, date, title, duration
     fun fillPreCatalogMetadata(context: Context): SourceEntry {
+        val contentAddress = ContentAddress(mimeType = mimeType, uri = uri, path = path, pageId = null)
+
         if (isSvg) return this
         if (isVideo) {
-            fillVideoByMediaMetadataRetriever(context)
+            fillVideoByMediaMetadataRetriever(context, contentAddress)
             if (isSized && hasDuration) return this
-            fillByMetadataExtractor(context)
+            fillByMetadataExtractor(context, contentAddress)
         } else {
-            fillByMetadataExtractor(context)
+            fillByMetadataExtractor(context, contentAddress)
             if (isSized && foundExif) return this
-            fillByExifInterface(context)
+            fillByExifInterface(context, contentAddress)
         }
         if (!isSized) {
             when (mimeType) {
-                MimeTypes.TIFF -> fillByTiffDecode(context)
-                else -> fillByBitmapDecode(context)
+                MimeTypes.TIFF -> fillByTiffDecode(context, contentAddress)
+                else -> fillByBitmapDecode(context, contentAddress)
             }
         }
         return this
     }
 
     // finds: width, height, orientation, date, duration, title
-    private fun fillVideoByMediaMetadataRetriever(context: Context) {
-        val contentAddress = ContentAddress(mimeType = mimeType, uri = uri, path = path, pageId = null)
-
+    private fun fillVideoByMediaMetadataRetriever(context: Context, contentAddress: ContentAddress) {
         val retriever = StorageUtils.openMetadataRetriever(context, contentAddress) ?: return
         try {
             retriever.getSafeInt(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH) { width = it }
@@ -159,13 +156,11 @@ class SourceEntry {
     }
 
     // finds: width, height, orientation, date, duration
-    private fun fillByMetadataExtractor(context: Context) {
+    private fun fillByMetadataExtractor(context: Context, contentAddress: ContentAddress) {
         // skip raw images because `metadata-extractor` reports the decoded dimensions instead of the raw dimensions
         if (!MimeTypes.canReadWithMetadataExtractor(mimeType)
             || MimeTypes.isRaw(mimeType)
         ) return
-
-        val contentAddress = ContentAddress(mimeType = mimeType, uri = uri, path = path, pageId = null)
 
         try {
             Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
@@ -218,10 +213,8 @@ class SourceEntry {
     }
 
     // finds: width, height, orientation, date
-    private fun fillByExifInterface(context: Context) {
+    private fun fillByExifInterface(context: Context, contentAddress: ContentAddress) {
         if (!MimeTypes.canReadWithExifInterface(mimeType)) return
-
-        val contentAddress = ContentAddress(mimeType = mimeType, uri = uri, path = path, pageId = null)
 
         try {
             Metadata.openSafeInputStream(context, contentAddress, sizeBytes)?.use { input ->
@@ -243,34 +236,18 @@ class SourceEntry {
     }
 
     // finds: width, height
-    private fun fillByBitmapDecode(context: Context) {
-        try {
-            StorageUtils.openInputStream(context, uri)?.use { input ->
-                val options = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                }
-                BitmapFactory.decodeStream(input, null, options)
-                width = options.outWidth
-                height = options.outHeight
-            }
-        } catch (_: IOException) {
-            // ignore
+    private fun fillByBitmapDecode(context: Context, contentAddress: ContentAddress) {
+        MetadataFetchHandler.getImageDimensionsByBitmapDecode(context, contentAddress)?.let { size ->
+            width = size.width
+            height = size.height
         }
     }
 
-    private fun fillByTiffDecode(context: Context) {
-        try {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
-                val fd = pfd.detachFd()
-                val options = TiffFetcher.buildOptions().apply {
-                    inJustDecodeBounds = true
-                }
-                TiffBitmapFactory.decodeFileDescriptor(fd, options)
-                width = options.outWidth
-                height = options.outHeight
-            }
-        } catch (_: Exception) {
-            // ignore
+    // finds: width, height
+    private fun fillByTiffDecode(context: Context, contentAddress: ContentAddress) {
+        MetadataFetchHandler.getImageDimensionsByTiffDecode(context, contentAddress)?.let { size ->
+            width = size.width
+            height = size.height
         }
     }
 
