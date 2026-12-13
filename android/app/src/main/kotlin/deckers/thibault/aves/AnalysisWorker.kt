@@ -39,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
 
 class AnalysisWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     private val defaultScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -179,7 +180,12 @@ class AnalysisWorker(context: Context, parameters: WorkerParameters) : Coroutine
         NotificationManagerCompat.from(applicationContext).createNotificationChannel(channel)
     }
 
-    private fun createForegroundInfo(title: String? = null, message: String? = null): ForegroundInfo {
+    private fun createForegroundInfo(
+        title: String? = null,
+        message: String? = null,
+        progressDone: Int? = null,
+        progressTotal: Int? = null,
+    ): ForegroundInfo {
         val pendingIntentFlags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val openAppIntent = Intent(applicationContext, MainActivity::class.java).let {
             PendingIntent.getActivity(applicationContext, MainActivity.OPEN_FROM_ANALYSIS_SERVICE, it, pendingIntentFlags)
@@ -190,11 +196,16 @@ class AnalysisWorker(context: Context, parameters: WorkerParameters) : Coroutine
             WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
         ).build()
         val contentTitle = title ?: applicationContext.getText(R.string.analysis_notification_default_title)
+        val indeterminate = progressTotal == null || progressDone == null
+        val iconLevelPercent = if (indeterminate) 0 else ((progressDone.toDouble() / progressTotal) * 100).roundToInt()
         val notification = NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL)
             .setContentTitle(contentTitle)
             .setTicker(contentTitle)
             .setContentText(message)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setProgress(progressTotal ?: 0, progressDone ?: 0, indeterminate)
+            .setSmallIcon(R.drawable.ic_notification, iconLevelPercent)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setContentIntent(openAppIntent)
             .addAction(stopAction)
@@ -211,7 +222,9 @@ class AnalysisWorker(context: Context, parameters: WorkerParameters) : Coroutine
     private suspend fun updateNotification(call: MethodCall, result: MethodChannel.Result) {
         val title = call.argument<String>("title")
         val message = call.argument<String>("message")
-        val foregroundInfo = createForegroundInfo(title, message)
+        val progressDone = call.argument<Number>("progressDone")?.toInt()
+        val progressTotal = call.argument<Number>("progressTotal")?.toInt()
+        val foregroundInfo = createForegroundInfo(title, message, progressDone, progressTotal)
         if (!isStopped) {
             try {
                 setForeground(foregroundInfo)

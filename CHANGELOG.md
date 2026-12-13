@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - selection action bar at the bottom
 - menu review
+- progressive notification icon
 - upgraded Flutter to stable v3.50.3
 
 ### Fixed

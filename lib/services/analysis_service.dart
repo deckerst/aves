@@ -200,6 +200,8 @@ class Analyzer with WidgetsBindingObserver {
       await _channel.invokeMethod('updateNotification', <String, Object?>{
         'title': title,
         'message': progressive ? '${progress.done}/${progress.total}' : null,
+        'progressDone': progressive ? progress.done : null,
+        'progressTotal': progressive ? progress.total : null,
       });
     } on PlatformException catch (e, stack) {
       await reportService.recordError(e, stack);
