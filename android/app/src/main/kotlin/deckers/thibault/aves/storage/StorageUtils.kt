@@ -376,7 +376,8 @@ object StorageUtils {
         }
 
         // fallback for <N
-        for (volumePath in getVolumePaths(context)) {
+        val volumePaths = getVolumePaths(context)
+        for (volumePath in volumePaths) {
             val volumeUuid = volumePath.split(File.separator).lastOrNull { it.isNotEmpty() }
             if (uuid.equals(volumeUuid, ignoreCase = true)) {
                 return volumePath
@@ -385,7 +386,7 @@ object StorageUtils {
 
         // fallback when UUID does not appear in the SD card volume path
         val primaryVolumePath = getPrimaryVolumePath(context)
-        getVolumePaths(context).firstOrNull { volumePath ->
+        volumePaths.firstOrNull { volumePath ->
             if (volumePath == primaryVolumePath) {
                 false
             } else {
@@ -397,7 +398,7 @@ object StorageUtils {
             }
         }?.let { return it }
 
-        Log.e(LOG_TAG, "failed to find volume path for UUID=$uuid")
+        Log.e(LOG_TAG, "failed to find volume path for UUID=$uuid, volumePaths=$volumePaths")
         return null
     }
 

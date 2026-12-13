@@ -166,7 +166,7 @@ class ActivityResultStreamHandler(private val activity: Activity, arguments: Any
                     success(true)
                     endOfStream()
                 } catch (ex: Exception) {
-                    error("createFile-write", "failed to write file at uri=$uri", ex.message)
+                    error("createFile-write", "failed to write file at uri=$uri", ex)
                 }
             }
         }
@@ -205,7 +205,7 @@ class ActivityResultStreamHandler(private val activity: Activity, arguments: Any
                     activity.contentResolver.openInputStream(uri)?.use(::streamBytes)
                     endOfStream()
                 } catch (ex: Exception) {
-                    error("openFile-read", "failed to read file at uri=$uri", ex.message)
+                    error("openFile-read", "failed to read file at uri=$uri", ex)
                 }
             }
         }
@@ -243,7 +243,7 @@ class ActivityResultStreamHandler(private val activity: Activity, arguments: Any
                     success(true)
                     endOfStream()
                 } catch (ex: Exception) {
-                    error("copyFile-write", "failed to copy file from sourceUri=$sourceUri to uri=$uri", ex.message)
+                    error("copyFile-write", "failed to copy file from sourceUri=$sourceUri to uri=$uri", ex)
                 }
             }
         }
