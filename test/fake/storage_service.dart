@@ -7,26 +7,35 @@ class FakeStorageService extends Fake implements StorageService {
   static const primaryRootAlbum = '/storage/emulated/0';
   static const primaryPath = '$primaryRootAlbum/';
   static const primaryDescription = 'Internal Storage';
-  static const removablePath = '/storage/1234-5678/';
+  static const removableUuid = '1234-cafe';
+  static const removablePath = '/storage/$removableUuid/';
   static const removableDescription = 'SD Card';
 
   @override
   Future<Set<StorageVolume>> getStorageVolumes() => SynchronousFuture({
     const StorageVolume(
-      mediaStoreVolumeName: 'primary',
-      path: primaryPath,
       description: primaryDescription,
+      isEmulated: true,
       isPrimary: true,
       isRemovable: false,
-      state: 'fake',
+      mediaStoreVolumeName: 'external_primary',
+      owner: '0',
+      path: primaryPath,
+      state: 'mounted',
+      storageUuid: '12345678-cafebabe',
+      uuid: null,
     ),
     const StorageVolume(
-      mediaStoreVolumeName: 'removable',
-      path: removablePath,
       description: removableDescription,
+      isEmulated: false,
       isPrimary: false,
       isRemovable: true,
-      state: 'fake',
+      mediaStoreVolumeName: 'removable',
+      owner: '0',
+      path: removablePath,
+      state: 'mounted',
+      storageUuid: null,
+      uuid: removableUuid,
     ),
   });
 
