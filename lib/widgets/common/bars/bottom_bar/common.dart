@@ -10,10 +10,6 @@ import 'package:provider/provider.dart';
 class BottomBarCommon {
   static const barHeight = kBottomNavigationBarHeight;
 
-  static double getHeightWithMargin(double safeBottomPadding) {
-    return barHeight + getMargin(safeBottomPadding).vertical;
-  }
-
   static EdgeInsets getMargin(double safeBottomPadding) {
     return EdgeInsets.only(left: 8, top: 8, right: 8, bottom: max(8, safeBottomPadding + 4));
   }
@@ -21,7 +17,7 @@ class BottomBarCommon {
   static double getBottomPadding<T>(BuildContext context) {
     final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
     if (BottomBarCommon.showBottomBar<T>(context)) {
-      return BottomBarCommon.getHeightWithMargin(safeBottomPadding);
+      return barHeight + getMargin(safeBottomPadding).vertical;
     } else {
       return safeBottomPadding;
     }

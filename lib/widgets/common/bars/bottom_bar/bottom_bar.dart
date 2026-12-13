@@ -44,6 +44,9 @@ class const AppBottomBar._private({
 
     if (content != null) {
       final safeBottomPadding = context.select<MediaQueryData, double>((mq) => mq.safeBottomPadding);
+      const barHeight = BottomBarCommon.barHeight;
+      final barMargin = BottomBarCommon.getMargin(safeBottomPadding);
+      final barHeightWithMargin = barHeight + barMargin.vertical;
 
       Widget child = SafeArea(
         bottom: false,
@@ -53,10 +56,10 @@ class const AppBottomBar._private({
           // so we remove it from context to prevent additional padding
           removeBottom: true,
           child: AvesPageBar(
-            margin: BottomBarCommon.getMargin(safeBottomPadding),
+            margin: barMargin,
             builder: (context, child) {
               child = SizedBox(
-                height: BottomBarCommon.barHeight,
+                height: barHeight,
                 child: Material(
                   // for touch splash circles
                   type: MaterialType.transparency,
@@ -84,11 +87,12 @@ class const AppBottomBar._private({
       child = FloatingBottomBar(
         scrollController: PrimaryScrollController.of(context),
         scrollEvents: scrollEvents,
-        childHeight: BottomBarCommon.getHeightWithMargin(safeBottomPadding),
+        childHeight: barHeightWithMargin,
         child: child,
       );
 
-      child = Align(
+      child = Container(
+        height: barHeightWithMargin,
         alignment: alignment,
         child: child,
       );
