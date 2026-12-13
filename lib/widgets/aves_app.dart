@@ -38,13 +38,13 @@ import 'package:aves/widgets/common/behaviour/pop/scope.dart';
 import 'package:aves/widgets/common/behaviour/route_tracker.dart';
 import 'package:aves/widgets/common/behaviour/routes.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
-import 'package:aves/widgets/navigation/nav_item_state.dart';
 import 'package:aves/widgets/common/providers/durations_provider.dart';
 import 'package:aves/widgets/common/providers/highlight_info_provider.dart';
 import 'package:aves/widgets/common/providers/media_query_data_provider.dart';
 import 'package:aves/widgets/common/providers/viewer_entry_provider.dart';
 import 'package:aves/widgets/dialogs/entry_editors/edit_location_dialog.dart';
 import 'package:aves/widgets/home/home_page.dart';
+import 'package:aves/widgets/navigation/nav_item_state.dart';
 import 'package:aves/widgets/navigation/tv_page_transitions.dart';
 import 'package:aves/widgets/navigation/tv_rail.dart';
 import 'package:aves/widgets/settings/app_export/items.dart';
@@ -901,10 +901,26 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
     final vaultRootDir = Directory(androidFileUtils.vaultRoot);
     if (!await vaultRootDir.exists()) return;
 
-    final storageVaults = vaultRootDir.listSync().map((v) => pContext.basename(v.path)).toSet();
-    final knownVaults = vaults.all.map((v) => v.name).toSet();
-    final untrackedVaults = storageVaults.whereNot(knownVaults.contains).toSet();
-    debugPrint('found untracked vaults=${untrackedVaults.join(',')}');
+    bool containFiles(FileSystemEntity entity) {
+      if (entity is Directory) {
+        return entity.listSync().any(containFiles);
+      }
+      return true;
+    }
+
+    final storageVaultDirs = vaultRootDir.listSync();
+    final knownVaultNames = vaults.all.map((v) => v.name).toSet();
+    storageVaultDirs.forEach((v) async {
+      final vaultName = pContext.basename(v.path);
+      if (!knownVaultNames.contains(vaultName)) {
+        if (containFiles(v)) {
+          debugPrint('found untracked vault=$vaultName');
+        } else {
+          debugPrint('delete empty untracked vault=$vaultName');
+          unawaited(v.delete(recursive: true));
+        }
+      }
+    });
   }
 
   Future<void> _applyForceTvLayout() async {
