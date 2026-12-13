@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.text.TextUtils
@@ -106,6 +107,49 @@ object StorageUtils {
     fun isInAppMediaStorage(context: Context, anyPath: String): Boolean {
         val dirs = getAppMediaRootDirectories(context)
         return dirs.any { anyPath.startsWith(it) }
+    }
+
+    fun getVolume(context: Context, anyPath: String): StorageVolume? {
+        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+        try {
+            return storageManager?.getStorageVolume(File(anyPath))
+        } catch (ex: SecurityException) {
+            // querying the volume sometimes yield a security exception with the message:
+            // "Need INTERACT_ACROSS_USERS to get volumes for another user"
+            Log.w(LOG_TAG, "failed to get volume for path=$anyPath", ex)
+        }
+        return null
+    }
+
+    fun getVolumesWithPaths(context: Context): Set<Pair<StorageVolume, String>> {
+        val volumes = hashSetOf<Pair<StorageVolume, String>>()
+        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+        if (storageManager != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                storageManager.storageVolumes.forEach { volume ->
+                    volume.directory?.let { directory ->
+                        val volumePath = ensureTrailingSeparator(directory.path)
+                        volumes.add(Pair(volume, volumePath))
+                    }
+                }
+            } else {
+                // fallback to using found paths
+                for (volumePath in getVolumePaths(context)) {
+                    try {
+                        storageManager.getStorageVolume(File(volumePath))?.let { volume ->
+                            volumes.add(Pair(volume, volumePath))
+                        }
+                    } catch (ex: SecurityException) {
+                        // querying the volume sometimes yield a security exception with the message:
+                        // "Need INTERACT_ACROSS_USERS to get volumes for another user"
+                        Log.w(LOG_TAG, "failed to get volume for path=$volumePath", ex)
+                    } catch (_: Exception) {
+                        // ignore
+                    }
+                }
+            }
+        }
+        return volumes
     }
 
     /**
@@ -270,17 +314,21 @@ object StorageUtils {
 
     // e.g.
     // /storage/emulated/0/         -> primary
+    // /storage/emulated/999/       -> primary?
     // /storage/10F9-3F13/Pictures/ -> 10F9-3F13
     // /storage/extSdCard/          -> 1234-5678 [Android 5.1.1, Samsung Galaxy Core Prime]
     private fun getVolumeUuidForDocumentUri(context: Context, anyPath: String): String? {
-        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-        storageManager?.getStorageVolume(File(anyPath))?.let { volume ->
+        val volume = getVolume(context, anyPath)
+        if (volume != null) {
             if (volume.isPrimary) {
                 return EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID
+            } else {
+                volume.uuid?.let { uuid ->
+                    return uuid.uppercase(Locale.ROOT)
+                }
             }
-            volume.uuid?.let { uuid ->
-                return uuid.uppercase(Locale.ROOT)
-            }
+        } else if (isOnPrimaryVolumePathForAnyUser(anyPath)) {
+            return EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID
         }
 
         // fallback for <N
@@ -321,17 +369,9 @@ object StorageUtils {
             return getPrimaryVolumePath(context)
         }
 
-        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-        if (storageManager != null) {
-            for (volumePath in getVolumePaths(context)) {
-                try {
-                    val volume = storageManager.getStorageVolume(File(volumePath))
-                    if (volume != null && uuid.equals(volume.uuid, ignoreCase = true)) {
-                        return volumePath
-                    }
-                } catch (_: Exception) {
-                    // ignore
-                }
+        getVolumesWithPaths(context).forEach { [volume, volumePath] ->
+            if (uuid.equals(volume.uuid, ignoreCase = true)) {
+                return volumePath
             }
         }
 

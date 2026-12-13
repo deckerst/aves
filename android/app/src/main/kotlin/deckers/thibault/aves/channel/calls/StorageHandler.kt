@@ -2,7 +2,6 @@ package deckers.thibault.aves.channel.calls
 
 import android.content.Context
 import android.os.Build
-import android.os.storage.StorageManager
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import deckers.thibault.aves.storage.MediaStoreUriHelper
 import deckers.thibault.aves.storage.PermissionManager
@@ -67,45 +66,44 @@ class StorageHandler(private val context: Context) : MethodCallHandler {
     }
 
     private fun getStorageVolumes(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
-        val volumes = ArrayList<Map<String, Any?>>()
-        val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
-        if (storageManager != null) {
-            for (volumePath in StorageUtils.getVolumePaths(context)) {
-                try {
-                    storageManager.getStorageVolume(File(volumePath))?.let { volume ->
-                        val primary = volume.isPrimary
+        val volumeFields = StorageUtils.getVolumesWithPaths(context).map { [volume, volumePath] ->
+            val primary = volume.isPrimary
 
-                        var description = volume.getDescription(context)
-                        if (primary) {
-                            val userId = PermissionManager.getVolumeUserId(volumePath)
-                            if (userId == PermissionManager.USER_ID_DUAL_MESSENGER) {
-                                description += " (Dual Messenger)"
-                            } else if (userId != PermissionManager.getAppUserId(context)) {
-                                description += " (user $userId)"
-                            }
-                        }
-
-                        val mediaStoreVolumeName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            MediaStoreUriHelper.getMediaStoreVolumeName(context, volumePath)
-                        } else null
-
-                        volumes.add(
-                            hashMapOf(
-                                "mediaStoreVolumeName" to mediaStoreVolumeName,
-                                "path" to volumePath,
-                                "description" to description,
-                                "isPrimary" to primary,
-                                "isRemovable" to volume.isRemovable,
-                                "state" to volume.state,
-                            )
-                        )
-                    }
-                } catch (_: Exception) {
-                    // ignore
+            var description = volume.getDescription(context)
+            if (primary) {
+                val userId = PermissionManager.getVolumeUserId(volumePath)
+                if (userId == PermissionManager.USER_ID_DUAL_MESSENGER) {
+                    description += " (Dual Messenger)"
+                } else if (userId != PermissionManager.getAppUserId(context)) {
+                    description += " (user $userId)"
                 }
             }
+
+            val mediaStoreVolumeName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaStoreUriHelper.getMediaStoreVolumeName(context, volumePath)
+            } else null
+            val owner = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                volume.owner.toString()
+            } else null
+            val storageUuid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                volume.storageUuid.toString()
+            } else null
+
+            hashMapOf<String, Any?>(
+                "description" to description,
+                "isEmulated" to volume.isEmulated,
+                "isPrimary" to primary,
+                "isRemovable" to volume.isRemovable,
+                "mediaStoreVolumeName" to mediaStoreVolumeName,
+                "owner" to owner,
+                "path" to volumePath,
+                "state" to volume.state,
+                "storageUuid" to storageUuid,
+                "uuid" to volume.uuid,
+            )
         }
-        result.success(volumes)
+
+        result.success(volumeFields)
     }
 
     private fun getCacheDirectory(call: MethodCall, result: MethodChannel.Result) {

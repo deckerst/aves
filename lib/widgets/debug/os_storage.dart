@@ -44,11 +44,15 @@ class _DebugOSStorageSectionState extends State<DebugOSStorageSection> with Auto
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: InfoRowGroup(
                 info: {
-                  'mediaStoreVolumeName': '${v.mediaStoreVolumeName}',
                   'description': v.getDescription(context),
+                  'isEmulated': '${v.isEmulated}',
                   'isPrimary': '${v.isPrimary}',
                   'isRemovable': '${v.isRemovable}',
+                  'mediaStoreVolumeName': '${v.mediaStoreVolumeName}',
+                  'owner': '${v.owner}',
                   'state': v.state,
+                  'storageUuid': '${v.storageUuid}',
+                  'uuid': '${v.uuid}',
                   if (freeSpace != null) 'freeSpace': formatFileSize(AvesLocale.ascii, freeSpace),
                 },
               ),
