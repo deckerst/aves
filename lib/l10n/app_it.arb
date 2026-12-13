@@ -753,5 +753,16 @@
     "tileLayoutCalendar": "Calendario",
     "collectionActionShowLayoutBar": "Visualizza barra layout",
     "collectionActionHideLayoutBar": "Nascondi barra layout",
-    "settingsVideoThumbnailMethods": "Miniatura preferita"
+    "settingsVideoThumbnailMethods": "Miniatura preferita",
+    "chipActionCopyCenterCoordinates": "Copia coordinate centrali",
+    "filterCredentialsValidityUnknownLabel": "Sconosciuto",
+    "filterCredentialsValidityInvalidLabel": "Non valido",
+    "filterCredentialsValidityValidLabel": "Valido",
+    "filterCredentialsValidityTrustedLabel": "Affidabile",
+    "exportEntryDialogDimension": "Dimensione:",
+    "aboutCreditsStateFlags": "Le bandiere degli Stati provengono da Wikimedia Commons. Sono di dominio pubblico, ad eccezione di:",
+    "sortRandomly": "Casualmente",
+    "searchCredentialsSectionTitle": "Credenziali dei contenuti",
+    "settingsThumbnailShowCredentialValidity": "Mostra validità delle credenziali",
+    "settingsThumbnailShowFormat": "Mostra formato"
 }

@@ -761,5 +761,8 @@
     "filterCredentialsValidityTrustedLabel": "Доверенный",
     "exportEntryDialogDimension": "Размер:",
     "sortRandomly": "Случайно",
-    "aboutCreditsStateFlags": "Государственные флаги взяты с Wikimedia Commons. Они находятся в общественном достоянии, за исключением:"
+    "aboutCreditsStateFlags": "Государственные флаги взяты с Wikimedia Commons. Они находятся в общественном достоянии, за исключением:",
+    "searchCredentialsSectionTitle": "Сведения о содержимом",
+    "settingsThumbnailShowCredentialValidity": "Показывать срок действия учётных данных",
+    "settingsThumbnailShowFormat": "Показать формат"
 }
