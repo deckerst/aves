@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aves/model/filters/filters.dart';
+import 'package:aves/model/filters/query.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
@@ -114,10 +115,14 @@ class PageRoutingInfo extends ChangeNotifier {
     final itemRoute = item.getEffectiveItemRouteName();
     if (currentRouteName != itemRoute) return .none;
 
+    Set<CollectionFilter> _normalize(Set<CollectionFilter>? filters) {
+      return (filters ?? {}).whereNot((v) => v is QueryFilter && v.live).toSet();
+    }
+
     switch (itemRoute) {
       case CollectionPage.routeName:
-        final itemFilters = item.filters ?? {};
-        final currentFilters = currentCollectionFilters ?? {};
+        final itemFilters = _normalize(item.filters);
+        final currentFilters = _normalize(currentCollectionFilters);
         if (currentFilters.containsAll(itemFilters)) {
           if (currentFilters.length == itemFilters.length) {
             return .full;
