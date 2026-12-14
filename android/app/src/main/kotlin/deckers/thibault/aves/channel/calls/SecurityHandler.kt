@@ -9,6 +9,7 @@ import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
+import java.security.InvalidKeyException
 
 class SecurityHandler(private val context: Context) : MethodCallHandler {
     private var sharedPreferences: SharedPreferences? = null
@@ -70,7 +71,21 @@ class SecurityHandler(private val context: Context) : MethodCallHandler {
             return
         }
 
-        result.success(getStore().all[key])
+        var value: Any? = null
+        try {
+            val preferences = getStore().all
+            value = preferences[key]
+        } catch (ex: InvalidKeyException) {
+            // may fail with message "Keystore operation failed" from `javax.crypto.Cipher` initialization
+            result.error("readValue-invalid", "failed to read value for key=$key", ex)
+            return
+        }
+
+        if (value != null) {
+            result.success(value)
+        } else {
+            result.error("readValue-null", "failed to read value for key=$key", null)
+        }
     }
 
     companion object {

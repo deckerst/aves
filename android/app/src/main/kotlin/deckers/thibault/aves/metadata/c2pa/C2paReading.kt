@@ -16,6 +16,7 @@ import org.contentauth.c2pa.settings.C2PASettingsDefinition
 import org.contentauth.c2pa.settings.TrustSettings
 import org.json.JSONObject
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 
 object C2paReading {
@@ -42,7 +43,7 @@ object C2paReading {
     @RequiresApi(Build.VERSION_CODES.P)
     fun getValidity(context: Context, contentAddress: ContentAddress): C2paValidity {
         val path = contentAddress.path ?: return C2paValidity.UNKNOWN
-        if (!File(path).exists()) throw Exception("file is missing at path=$path")
+        if (!File(path).exists()) throw FileNotFoundException("file is missing at path=$path")
 
         FileStream(File(path), FileStream.Mode.READ).use { inputStream ->
             try {
@@ -72,7 +73,7 @@ object C2paReading {
     @RequiresApi(Build.VERSION_CODES.P)
     fun getManifestJson(context: Context, contentAddress: ContentAddress): String? {
         val path = contentAddress.path ?: return null
-        if (!File(path).exists()) throw Exception("file is missing at path=$path")
+        if (!File(path).exists()) throw FileNotFoundException("file is missing at path=$path")
 
         FileStream(File(path), FileStream.Mode.READ).use { inputStream ->
             try {
@@ -92,7 +93,7 @@ object C2paReading {
     @RequiresApi(Build.VERSION_CODES.P)
     fun openResource(context: Context, contentAddress: ContentAddress, uri: String): ByteArray? {
         val path = contentAddress.path ?: return null
-        if (!File(path).exists()) throw Exception("file is missing at path=$path")
+        if (!File(path).exists()) throw FileNotFoundException("file is missing at path=$path")
 
         FileStream(File(path), FileStream.Mode.READ).use { inputStream ->
             try {

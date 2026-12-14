@@ -25,6 +25,7 @@ import org.contentauth.c2pa.settings.C2PASettingsDefinition
 import org.contentauth.c2pa.settings.TrustSettings
 import org.json.JSONObject
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.KeyStore
 
 object C2paSigning {
@@ -56,7 +57,7 @@ object C2paSigning {
         actions: List<String>,
     ): File? {
         val path = contentAddress.path ?: return null
-        if (!File(path).exists()) throw Exception("file is missing at path=$path")
+        if (!File(path).exists()) throw FileNotFoundException("file is missing at path=$path")
 
         val manifest = ManifestDefinition(
             format = contentAddress.mimeType,

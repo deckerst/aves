@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:aves/model/device.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/services/media/enums.dart';
@@ -212,7 +213,11 @@ class _CredentialSectionSliverState extends State<CredentialSectionSliver> {
   }
 
   void _initLoader() {
-    _loader = metadataFetchService.getContentCredentials(widget.entry);
+    if (device.supportC2pa) {
+      _loader = metadataFetchService.getContentCredentials(widget.entry);
+    } else {
+      _loader = Future.value({});
+    }
   }
 
   void _onMetadataChanged() {
