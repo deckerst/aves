@@ -2223,18 +2223,22 @@ abstract class ImageProvider {
         val deletedFieldMap: HashMap<String, Any?> = hashMapOf("deleted" to true)
 
         fun contentExists(context: Context, uri: Uri): Boolean {
-            if (!uri.isContentScheme) return false
-
-            var found = false
-            try {
-                val cursor = context.contentResolver.query(uri, VALIDITY_CHECK_PROJECTION, null, null, null)
-                // make sure there is a single row and that it is readable
-                found = cursor != null && cursor.count == 1 && cursor.moveToFirst()
-                cursor?.close()
-            } catch (ex: Exception) {
-                Log.e(LOG_TAG, "failed to query content at uri=$uri", ex)
+            if (uri.isFileScheme) {
+                return File(uri.path!!).exists()
+            } else if (uri.isContentScheme) {
+                var found = false
+                try {
+                    val cursor = context.contentResolver.query(uri, VALIDITY_CHECK_PROJECTION, null, null, null)
+                    // make sure there is a single row and that it is readable
+                    found = cursor != null && cursor.count == 1 && cursor.moveToFirst()
+                    cursor?.close()
+                } catch (ex: Exception) {
+                    Log.e(LOG_TAG, "failed to query content at uri=$uri", ex)
+                }
+                return found
+            } else {
+                return false
             }
-            return found
         }
     }
 }
