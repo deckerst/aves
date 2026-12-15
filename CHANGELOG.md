@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - scan/display of TIFF with broken metadata
+- description retrieval when item has XMP but no Exif
 
 ## <a id="v1.15.14"></a>[v1.15.14] - 2026-12-05
 
