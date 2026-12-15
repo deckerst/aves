@@ -5,19 +5,23 @@ import 'package:aves/app_mode.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/multipage.dart';
 import 'package:aves/model/entry/extensions/props.dart';
+import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/filters.dart';
 import 'package:aves/model/filters/trash.dart';
 import 'package:aves/model/highlight.dart';
 import 'package:aves/model/settings/enums/accessibility_timeout.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
+import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/action_mixins/feedback.dart';
 import 'package:aves/widgets/common/basic/insets.dart';
+import 'package:aves/widgets/common/behaviour/routes.dart';
 import 'package:aves/widgets/common/providers/viewer_entry_provider.dart';
+import 'package:aves/widgets/home/home_page.dart';
 import 'package:aves/widgets/viewer/action/video_action_delegate.dart';
 import 'package:aves/widgets/viewer/controls/controller.dart';
 import 'package:aves/widgets/viewer/controls/notifications.dart';
@@ -64,7 +68,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   final ValueNotifier<bool> _viewLocked = ValueNotifier(false);
   final ValueNotifier<bool> _overlayExpandedNotifier = ValueNotifier(false);
   late AnimationController _verticalPageAnimationController, _overlayAnimationController;
-  late CurvedAnimation _overlayButtonScale, _overlayVideoControlScale, _overlayOpacity, _overlayTopOffsetAnimation;
+  late CurvedAnimation _overlayButtonScaleAnimation, _overlayVideoControlScaleAnimation, _overlayOpacityAnimation, _overlayTopOffsetAnimation;
   late Animation<Offset> _overlayTopOffsetTween;
   EdgeInsets? _frozenViewInsets, _frozenViewPadding;
   late VideoActionDelegate _videoActionDelegate;
@@ -118,6 +122,53 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
     _currentVerticalPage = ValueNotifier(imagePage);
     _horizontalPager = PageController(initialPage: _currentEntryIndex);
     _verticalPager = PageController(initialPage: _currentVerticalPage.value)..addListener(_onVerticalPageControllerChanged);
+    _overlayVisible.value = settings.showOverlayOnOpening && !viewerController.autopilot;
+    _overlayVisible.addListener(_onOverlayVisibleChanged);
+    _viewLocked.addListener(_onViewLockedChanged);
+    _videoActionDelegate = VideoActionDelegate(collection: collection);
+    _playingVideoControllerNotifier = context.read<VideoConductor>().playingVideoControllerNotifier..addListener(_onPlayingVideoControllerChanged);
+    vaults.lockStateChangeNotifier.addListener(_onVaultsChanged);
+
+    _initAnimations();
+    initEntryControllers(entry);
+    _registerWidget(widget);
+    AvesApp.lifecycleStateNotifier.addListener(_onAppLifecycleStateChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initOverlay());
+  }
+
+  @override
+  void didUpdateWidget(covariant EntryViewerStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _unregisterWidget(oldWidget);
+    _registerWidget(widget);
+  }
+
+  @override
+  void dispose() {
+    AvesApp.pageRouteObserver.unsubscribe(this);
+    entryNotifier.removeListener(_onEntryChanged);
+    cleanEntryControllers(entryNotifier.value);
+    _disposeAnimations();
+
+    _playingVideoControllerNotifier.removeListener(_onPlayingVideoControllerChanged);
+    vaults.lockStateChangeNotifier.removeListener(_onVaultsChanged);
+    updatePictureInPicture(context);
+    _videoActionDelegate.dispose();
+    _overlayVisible.dispose();
+    _viewLocked.dispose();
+    _overlayExpandedNotifier.dispose();
+    _currentVerticalPage.dispose();
+    _horizontalPager.dispose();
+    _verticalPager.dispose();
+    _verticalScrollNotifier.dispose();
+    _heroInfoNotifier.dispose();
+    _stopOverlayHidingTimer();
+    AvesApp.lifecycleStateNotifier.removeListener(_onAppLifecycleStateChanged);
+    _unregisterWidget(widget);
+    super.dispose();
+  }
+
+  void _initAnimations() {
     _verticalPageAnimationController = AnimationController.unbounded(vsync: this);
     _verticalPageAnimationController.addListener(() {
       final offset = _verticalPageAnimationController.value;
@@ -137,17 +188,17 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
       duration: context.read<DurationsData>().viewerOverlayAnimation,
       vsync: this,
     );
-    _overlayButtonScale = CurvedAnimation(
+    _overlayButtonScaleAnimation = CurvedAnimation(
       parent: _overlayAnimationController,
       // a little bounce at the top
       curve: Curves.easeOutBack,
     );
-    _overlayVideoControlScale = CurvedAnimation(
+    _overlayVideoControlScaleAnimation = CurvedAnimation(
       parent: _overlayAnimationController,
       // no bounce at the bottom, to avoid video controller displacement
       curve: Curves.easeOutQuad,
     );
-    _overlayOpacity = CurvedAnimation(
+    _overlayOpacityAnimation = CurvedAnimation(
       parent: _overlayAnimationController,
       curve: Curves.easeOutQuad,
     );
@@ -156,53 +207,15 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
       curve: Curves.easeOutQuad,
     );
     _overlayTopOffsetTween = Tween(begin: const Offset(0, -1), end: const Offset(0, 0)).animate(_overlayTopOffsetAnimation);
-    _overlayVisible.value = settings.showOverlayOnOpening && !viewerController.autopilot;
-    _overlayVisible.addListener(_onOverlayVisibleChanged);
-    _viewLocked.addListener(_onViewLockedChanged);
-    _videoActionDelegate = VideoActionDelegate(
-      collection: collection,
-    );
-    _playingVideoControllerNotifier = context.read<VideoConductor>().playingVideoControllerNotifier;
-    _playingVideoControllerNotifier.addListener(_onPlayingVideoControllerChanged);
-    initEntryControllers(entry);
-    _registerWidget(widget);
-    AvesApp.lifecycleStateNotifier.addListener(_onAppLifecycleStateChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _initOverlay());
   }
 
-  @override
-  void didUpdateWidget(covariant EntryViewerStack oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _unregisterWidget(oldWidget);
-    _registerWidget(widget);
-  }
-
-  @override
-  void dispose() {
-    AvesApp.pageRouteObserver.unsubscribe(this);
-    entryNotifier.removeListener(_onEntryChanged);
-    cleanEntryControllers(entryNotifier.value);
-    _playingVideoControllerNotifier.removeListener(_onPlayingVideoControllerChanged);
-    updatePictureInPicture(context);
-    _videoActionDelegate.dispose();
+  void _disposeAnimations() {
     _verticalPageAnimationController.dispose();
-    _overlayButtonScale.dispose();
-    _overlayVideoControlScale.dispose();
-    _overlayOpacity.dispose();
+    _overlayButtonScaleAnimation.dispose();
+    _overlayVideoControlScaleAnimation.dispose();
+    _overlayOpacityAnimation.dispose();
     _overlayTopOffsetAnimation.dispose();
     _overlayAnimationController.dispose();
-    _overlayVisible.dispose();
-    _viewLocked.dispose();
-    _overlayExpandedNotifier.dispose();
-    _currentVerticalPage.dispose();
-    _horizontalPager.dispose();
-    _verticalPager.dispose();
-    _verticalScrollNotifier.dispose();
-    _heroInfoNotifier.dispose();
-    _stopOverlayHidingTimer();
-    AvesApp.lifecycleStateNotifier.removeListener(_onAppLifecycleStateChanged);
-    _unregisterWidget(widget);
-    super.dispose();
   }
 
   void _registerWidget(EntryViewerStack widget) {
@@ -235,7 +248,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
                 entryNotifier: entryNotifier,
                 viewerController: viewerController,
                 overlayOpacity: _overlayInitialized
-                    ? _overlayOpacity
+                    ? _overlayOpacityAnimation
                     : settings.showOverlayOnOpening
                     ? kAlwaysCompleteAnimation
                     : kAlwaysDismissedAnimation,
@@ -436,7 +449,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
             entries: entries,
             index: _currentEntryIndex,
             mainEntry: mainEntry,
-            scale: _overlayButtonScale,
+            scale: _overlayButtonScaleAnimation,
             hasCollection: hasCollection,
             expandedNotifier: _overlayExpandedNotifier,
             availableSize: availableSize,
@@ -479,7 +492,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
               builder: (context, videoController, child) => VideoControlOverlay(
                 entry: targetEntry,
                 controller: videoController,
-                scale: _overlayVideoControlScale,
+                scale: _overlayVideoControlScaleAnimation,
                 onActionSelected: (action) {
                   if (videoController != null) {
                     _onVideoAction(
@@ -495,7 +508,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
           } else if (targetEntry.is360) {
             child = PanoramaOverlay(
               entry: targetEntry,
-              scale: _overlayButtonScale,
+              scale: _overlayButtonScaleAnimation,
             );
           }
           return child != null
@@ -1020,4 +1033,21 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
   }
 
   void _stopOverlayHidingTimer() => _overlayHidingTimer?.cancel();
+
+  Future<void> _onVaultsChanged() async {
+    final collection = widget.collection;
+    if (collection == null) return;
+
+    if (collection.filters.whereType<StoredAlbumFilter>().map((v) => v.album).any(vaults.isLocked)) {
+      // do not wait, as the priority here is privacy rather than smooth transition
+      unawaited(_onLeave());
+      Navigator.maybeOf(context)?.pushAndRemoveUntil(
+        DirectMaterialPageRoute(
+          settings: const RouteSettings(name: HomePage.routeName),
+          builder: (context) => const HomePage(),
+        ),
+        (route) => false,
+      );
+    }
+  }
 }
