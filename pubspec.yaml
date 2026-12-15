@@ -156,6 +156,7 @@ dependencies:
   synchronized:
   url_launcher:
   # `vector_map_tiles` v10.0.0-beta API is unclear to provide sprites
+  # TODO TLAD migrate to `flutter_mapigrade`
   vector_map_tiles: ^9.0.0-beta
   vector_math:
   vector_tile_renderer:
