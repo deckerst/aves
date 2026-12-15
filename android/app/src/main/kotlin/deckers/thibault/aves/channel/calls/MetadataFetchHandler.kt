@@ -1159,9 +1159,6 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
                         if (fields.contains(EntryFields.APERTURE)) {
                             dir.getSafeRational(ExifDirectoryBase.TAG_FNUMBER) { metadataMap[EntryFields.APERTURE] = it.numerator.toDouble() / it.denominator }
                         }
-                        if (fields.contains(EntryFields.DESCRIPTION)) {
-                            getDescriptionByMetadataExtractor(metadata)?.let { metadataMap[EntryFields.DESCRIPTION] = it }
-                        }
                         if (fields.contains(EntryFields.EXPOSURE_TIME)) {
                             dir.getSafeRational(ExifDirectoryBase.TAG_EXPOSURE_TIME, saveExposureTime)
                         }
@@ -1171,6 +1168,10 @@ class MetadataFetchHandler(private val context: Context) : MethodCallHandler {
                         if (fields.contains(EntryFields.ISO)) {
                             dir.getSafeInt(ExifDirectoryBase.TAG_ISO_EQUIVALENT) { metadataMap[EntryFields.ISO] = it }
                         }
+                    }
+                    // depends on various directories (Exif, IPTC, XMP)
+                    if (fields.contains(EntryFields.DESCRIPTION)) {
+                        getDescriptionByMetadataExtractor(metadata)?.let { metadataMap[EntryFields.DESCRIPTION] = it }
                     }
                 }
             } catch (ex: Exception) {
