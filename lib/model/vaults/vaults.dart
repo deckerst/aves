@@ -29,7 +29,7 @@ class Vaults {
   Future<void> init() async {
     _rows = await localMediaDb.loadAllVaults();
     _vaultDirPaths = null;
-    final screenStateStream = Platform.isAndroid ? AvesScreenState().screenStateStream : null;
+    final screenStateStream = AvesScreenState().screenStateStream;
     if (screenStateStream != null) {
       _subscriptions.add(screenStateStream.where((event) => event == ScreenStateEvent.off).listen((event) => _onScreenOff()));
     }

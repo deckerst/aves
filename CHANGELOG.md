@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 
 - scan/display of TIFF with broken metadata
 - description retrieval when item has XMP but no Exif
+- leaving viewer when items are from a vault getting locked
 
 ## <a id="v1.15.14"></a>[v1.15.14] - 2026-12-05
 
