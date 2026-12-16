@@ -90,8 +90,8 @@ class const AvesApp({
     'sr', // Serbian
   }.map(Locale.new).toSet();
   static final List<Locale> supportedLocales = AppLocalizations.supportedLocales.where((v) => !_unsupportedLocales.contains(v)).toList();
-  static final ValueNotifier<bool> canGestureToOtherApps = ValueNotifier(false);
-  static final ValueNotifier<bool> isInPictureInPictureMode = ValueNotifier(false);
+  static final ValueNotifier<bool> canGestureToOtherAppsNotifier = ValueNotifier(false);
+  static final ValueNotifier<bool> isInPictureInPictureModeNotifier = ValueNotifier(false);
   static final ValueNotifier<EdgeInsets> cutoutInsetsNotifier = ValueNotifier(EdgeInsets.zero);
   static final ValueNotifier<bool> isAndroidStatusBarVisibleNotifier = ValueNotifier(true);
   static final ValueNotifier<bool> isAndroidNavBarVisibleNotifier = ValueNotifier(true);
@@ -108,6 +108,9 @@ class const AvesApp({
   static ScreenBrightness? get screenBrightness => _AvesAppState._screenBrightness;
 
   static EventBus get intentEventBus => _AvesAppState._intentEventBus;
+
+  static DateTime get launchTime => _AvesAppState._launchTime;
+  static DateTime get resumeTime => _AvesAppState._resumeTime;
 
   @override
   State<AvesApp> createState() => _AvesAppState();
@@ -196,10 +199,17 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
   static ScreenBrightness? _screenBrightness;
   static bool _exitedMainByPop = false;
   static final EventBus _intentEventBus = EventBus();
+  static late final DateTime _launchTime;
+  static late DateTime _resumeTime;
 
   @override
   void initState() {
     super.initState();
+
+    // init times here rather than on declaration, otherwise it's evaluated on getter usage
+    _launchTime = DateTime.now();
+    _resumeTime = DateTime.now();
+
     _appSetup = _setup();
     _subscriptions.add(_mediaStoreChangeChannel.receiveBroadcastStream().cast<String?>().listen(_mediaStoreSource.onStoreChanged));
     _subscriptions.add(_newIntentChannel.receiveBroadcastStream().cast<Map?>().listen(_onNewIntent));
@@ -384,6 +394,7 @@ class _AvesAppState extends State<AvesApp> with WidgetsBindingObserver {
             break;
         }
       case .resumed:
+        _resumeTime = DateTime.now();
         availability.onResume();
         RecentlyAddedFilter.updateNow();
         _mediaStoreSource.checkForChanges();
@@ -829,8 +840,8 @@ class _AvesAppContentDecoratorState extends State<AvesAppContentDecorator> with 
 
   Future<void> _updateWindowMode() async {
     final isInPipMode = await windowService.isInPictureInPictureMode();
-    AvesApp.isInPictureInPictureMode.value = isInPipMode;
-    AvesApp.canGestureToOtherApps.value = await windowService.isInMultiWindowMode() && !isInPipMode;
+    AvesApp.isInPictureInPictureModeNotifier.value = isInPipMode;
+    AvesApp.canGestureToOtherAppsNotifier.value = await windowService.isInMultiWindowMode() && !isInPipMode;
   }
 
   Future<void> _onSourceStateChanged() async {

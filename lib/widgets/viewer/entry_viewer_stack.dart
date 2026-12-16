@@ -262,7 +262,7 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
               return ValueListenableBuilder<bool>(
                 // as of floating v6.0.0, `Floating().pipStatusStream` is CPU intensive as it loops to query the platform,
                 // so we monitor the change on the platform and only notify changes
-                valueListenable: AvesApp.isInPictureInPictureMode,
+                valueListenable: AvesApp.isInPictureInPictureModeNotifier,
                 builder: (context, pipEnabled, child) {
                   return ValueListenableBuilder<bool>(
                     valueListenable: _viewLocked,

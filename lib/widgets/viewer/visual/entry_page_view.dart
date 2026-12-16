@@ -395,7 +395,7 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
     final minScale = isWallpaperMode ? const ScaleLevel(ref: ScaleReference.covered) : const ScaleLevel(ref: ScaleReference.contained);
 
     return ValueListenableBuilder<bool>(
-      valueListenable: AvesApp.canGestureToOtherApps,
+      valueListenable: AvesApp.canGestureToOtherAppsNotifier,
       builder: (context, canGestureToOtherApps, child) {
         return AvesMagnifier(
           // key includes modified date to refresh when the image is modified by metadata (e.g. rotated)
