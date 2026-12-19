@@ -7,7 +7,6 @@
 [ˈaː.ves]
 
 ![Version badge][Version badge]
-![RB badge][RB badge]
 ![Build badge][Build badge]
 
 Aves is a gallery and metadata explorer app. It is built for Android, with Flutter.
@@ -165,5 +164,4 @@ F4:79:47:27:E4:54:16:D8:7C:48:71:38:29:2B:70:9F:11:D1:CD:7D:AB:55:84:D8:C6:85:7D
 ```
 
 [Version badge]: https://img.shields.io/github/v/release/deckerst/aves?include_prereleases&sort=semver
-[RB badge]: https://shields.rbtlog.dev/simple/deckers.thibault.aves
 [Build badge]: https://img.shields.io/github/actions/workflow/status/deckerst/aves/quality-check.yml?branch=develop
