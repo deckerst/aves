@@ -631,8 +631,8 @@
             }
         }
     },
-    "sortOrderAtoZ": "A kuni Z",
-    "sortOrderZtoA": "Z kuni A",
+    "sortOrderAtoZ": "A kuni Y",
+    "sortOrderZtoA": "Y kuni A",
     "sortByDate": "Kuupäeva alusel",
     "sortByItemCount": "Objektide arvu järgi",
     "sortBySize": "Suuruse alusel",
