@@ -41,7 +41,14 @@ mixin TrashMixin on SourceBase {
           targetPath = pContext.join(targetDir.path, '${entry.id}_${pContext.basename(sourcePath)}');
         }
         // `rename` fails across file systems, so we copy then delete
-        await sourceFile.copy(targetPath);
+        try {
+          await sourceFile.copy(targetPath);
+        } catch (_) {
+          // do not leave a partial copy, which would be recovered as a separate item
+          final partialFile = File(targetPath);
+          if (await partialFile.exists()) await partialFile.delete();
+          rethrow;
+        }
 
         final id = entry.id;
         entry.uri = Uri.file(targetPath).toString();
