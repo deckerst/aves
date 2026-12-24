@@ -46,7 +46,8 @@ class StorageHandler(private val context: Context) : MethodCallHandler {
         val database = getFolderSize(File(dataDir, "databases"))
         val flutter = getFolderSize(File(PathUtils.getDataDirectory(context)))
         val vaults = getFolderSize(File(StorageUtils.getVaultRoot(context)))
-        val trash = externalFilesDirs.mapNotNull { StorageUtils.trashDirFor(context, it.path) }.sumOf(::getFolderSize)
+        val vaultTrash = getFolderSize(StorageUtils.getVaultTrashRoot(context))
+        val trash = externalFilesDirs.mapNotNull { StorageUtils.trashDirFor(context, it.path) }.sumOf(::getFolderSize) + vaultTrash
 
         val internalData = getFolderSize(dataDir) - internalCache
         val externalData = externalFilesDirs.sumOf(::getFolderSize)
@@ -130,7 +131,9 @@ class StorageHandler(private val context: Context) : MethodCallHandler {
             return
         }
 
-        val trashDirs = context.getExternalFilesDirs(null).filterNotNull().mapNotNull { StorageUtils.trashDirFor(context, it.path) }
+        val externalTrashDirs = context.getExternalFilesDirs(null).filterNotNull().mapNotNull { StorageUtils.trashDirFor(context, it.path) }
+        val vaultTrashDirs = StorageUtils.getVaultTrashRoot(context).listFiles()?.filter { it.isDirectory } ?: listOf()
+        val trashDirs = externalTrashDirs + vaultTrashDirs
         val trashItemPaths = trashDirs.flatMap { dir -> dir.listFiles()?.filterNotNull()?.mapNotNull { file -> file.path } ?: listOf() }
         val untrackedPaths = trashItemPaths.filterNot(knownPaths::contains).toList()
 

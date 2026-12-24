@@ -149,6 +149,7 @@ class MediaStoreSource extends CollectionSource {
 
       // trash
       await loadTrashDetails();
+      await secureVaultTrash();
     }
     updateDerivedFilters();
 
@@ -190,8 +191,6 @@ class MediaStoreSource extends CollectionSource {
     debugPrint('$runtimeType load ${stopwatch.elapsed} recover untracked entries');
     if (directory == null) {
       final recoveredEntries = await recoverUntrackedTrashItems();
-      // set media store as origin of recovered items, because they would be managed by it if restored
-      recoveredEntries.forEach((entry) => entry.origin = EntryOrigins.mediaStoreContent);
       newEntries.addAll(recoveredEntries);
     }
 

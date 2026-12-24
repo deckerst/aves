@@ -42,6 +42,9 @@ class AndroidFileUtils {
 
   new _private();
 
+  // sibling of the vault root, matching the platform side
+  String get vaultTrashRoot => '${pContext.join(pContext.dirname(vaultRoot), 'vault_trash')}$separator';
+
   Future<void> init() async {
     _loader ??= _doInit();
     await _loader;

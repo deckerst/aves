@@ -66,12 +66,18 @@ object StorageUtils {
     }
 
     fun trashDirFor(context: Context, path: String): File? {
-        val externalFilesDir = appExternalFilesDirFor(context, path)
-        if (externalFilesDir == null) {
-            Log.e(LOG_TAG, "failed to find external files dir for path=$path")
-            return null
+        val trashDir = if (isInVault(context, path)) {
+            // vault items must stay in internal storage, so they are not accessible to other apps
+            val vaultName = path.removePrefix(getVaultRoot(context)).substringBefore(File.separator)
+            File(getVaultTrashRoot(context), vaultName)
+        } else {
+            val externalFilesDir = appExternalFilesDirFor(context, path)
+            if (externalFilesDir == null) {
+                Log.e(LOG_TAG, "failed to find external files dir for path=$path")
+                return null
+            }
+            File(externalFilesDir, "trash")
         }
-        val trashDir = File(externalFilesDir, "trash")
         trashDir.mkdirs()
         if (!trashDir.exists()) {
             Log.e(LOG_TAG, "failed to create directories at path=$trashDir")
@@ -83,6 +89,9 @@ object StorageUtils {
     fun getVaultRoot(context: Context) = ensureTrailingSeparator(File(context.filesDir, "vault").path)
 
     fun isInVault(context: Context, anyPath: String) = anyPath.startsWith(getVaultRoot(context))
+
+    // outside the vault root, as vault directories are expected to contain only live items
+    fun getVaultTrashRoot(context: Context) = File(context.filesDir, "vault_trash")
 
     fun getAvesAppDirectories(context: Context): Set<String> {
         return hashSetOf<File>().apply {

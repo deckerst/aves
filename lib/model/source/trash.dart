@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/entry/extensions/props.dart';
+import 'package:aves/model/entry/origins.dart';
 import 'package:aves/model/metadata/trash.dart';
 import 'package:aves/model/source/collection_source.dart';
+import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/image_op_events.dart';
 import 'package:aves/services/common/services.dart';
 import 'package:aves/utils/android_file_utils.dart';
@@ -17,6 +19,44 @@ mixin TrashMixin on SourceBase {
   Future<void> loadTrashDetails() async {
     final saved = await localMediaDb.loadAllTrashDetails();
     saved.forEach((details) => getEntryById(details.id)?.trashDetails = details);
+  }
+
+  // trashed vault items used to be moved to external storage, so we bring them back to internal storage
+  Future<void> secureVaultTrash() async {
+    final vaultRoot = androidFileUtils.vaultRoot;
+    final vaultTrashRoot = androidFileUtils.vaultTrashRoot;
+    final entries = allEntries.where((entry) => entry.trashed && (entry.path?.startsWith(vaultRoot) ?? false)).toSet();
+    await Future.forEach(entries, (entry) async {
+      final sourcePath = entry.storagePath;
+      if (sourcePath == null || sourcePath.startsWith(vaultTrashRoot)) return;
+
+      try {
+        final sourceFile = File(sourcePath);
+        if (!await sourceFile.exists()) return;
+
+        final vaultName = pContext.split(entry.path!.substring(vaultRoot.length)).first;
+        final targetDir = await Directory(pContext.join(vaultTrashRoot, vaultName)).create(recursive: true);
+        var targetPath = pContext.join(targetDir.path, pContext.basename(sourcePath));
+        if (await File(targetPath).exists()) {
+          targetPath = pContext.join(targetDir.path, '${entry.id}_${pContext.basename(sourcePath)}');
+        }
+        // `rename` fails across file systems, so we copy then delete
+        await sourceFile.copy(targetPath);
+
+        final id = entry.id;
+        entry.uri = Uri.file(targetPath).toString();
+        entry.trashDetails = TrashDetails(
+          id: id,
+          path: targetPath,
+          dateMillis: entry.trashDetails?.dateMillis ?? DateTime.now().millisecondsSinceEpoch,
+        );
+        await localMediaDb.updateEntry(id, entry);
+        await localMediaDb.updateTrash(id, entry.trashDetails);
+        await sourceFile.delete();
+      } catch (error, stack) {
+        await reportService.recordError('Failed to secure trashed vault item at path=$sourcePath with error=$error\n$stack');
+      }
+    });
   }
 
   Future<Set<String>> deleteExpiredTrash() async {
@@ -48,8 +88,18 @@ mixin TrashMixin on SourceBase {
     if (untrackedPaths.isNotEmpty) {
       debugPrint('Recovering ${untrackedPaths.length} untracked bin items');
       final recoveryPath = pContext.join(androidFileUtils.picturesPath, AndroidFileUtils.recoveryDir);
+      final vaultTrashRoot = androidFileUtils.vaultTrashRoot;
       await Future.forEach(untrackedPaths, (untrackedPath) async {
         debugPrint('Recovering bin item at path=$untrackedPath');
+        // vault items must be restored to their vault, not to a public directory
+        String? vaultDirPath;
+        if (untrackedPath.startsWith(vaultTrashRoot)) {
+          final vaultName = pContext.split(untrackedPath.substring(vaultTrashRoot.length)).first;
+          vaultDirPath = '${androidFileUtils.vaultRoot}$vaultName';
+          // leave the file in internal storage if the vault is unknown,
+          // as we could not protect it
+          if (!vaults.isVault(vaultDirPath)) return;
+        }
         final isDirectory = await FileSystemEntity.isDirectory(untrackedPath);
         if (isDirectory) {
           await reportService.recordError('Untracked bin item at path=$untrackedPath is a directory. Deleting...');
@@ -85,7 +135,9 @@ mixin TrashMixin on SourceBase {
             if (sourceEntry != null) {
               final id = localMediaDb.nextId;
               sourceEntry.id = id;
-              sourceEntry.path = pContext.join(recoveryPath, pContext.basename(untrackedPath));
+              sourceEntry.path = pContext.join(vaultDirPath ?? recoveryPath, pContext.basename(untrackedPath));
+              // set media store as origin of recovered items outside vaults, because they would be managed by it if restored
+              sourceEntry.origin = vaultDirPath != null ? EntryOrigins.vault : EntryOrigins.mediaStoreContent;
               sourceEntry.trashed = true;
               sourceEntry.trashDetails = _buildTrashDetails(id);
               newEntries.add(sourceEntry);
