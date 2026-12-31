@@ -1003,7 +1003,8 @@
     "videoThumbnailMethodFirstFrame": "เฟรมแรก",
     "renameTagDialogLabelAlreadyExistsHelper": "แท็กมีอยู่แล้ว",
     "exportEntryDialogDimension": "ขนาด:",
-    "aboutCreditsStateFlags": "State flags มาจาก Wikimedia Commons ซึ่งเป็นโดเมนหลัก ยกเว้น:",
+    "aboutCreditsStateFlags": "ธงประจำรัฐ นำมาจาก Wikimedia Commons ซึ่งเป็นสาธารณสมบัติ ยกเว้น:",
     "sortRandomly": "อย่างสุ่ม",
-    "settingsVideoThumbnailMethods": "ภาพขนาดย่อที่ต้องการ"
+    "settingsVideoThumbnailMethods": "ภาพขนาดย่อที่ต้องการ",
+    "settingsThumbnailShowFormat": "แสดงรูปแบบไฟล์"
 }

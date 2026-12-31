@@ -355,7 +355,7 @@
     "newAlbumDialogStorageLabel": "حافظه:",
     "authenticateToConfigureVault": "احرازهویت برای پیکربندی گاو صندوق",
     "exportEntryDialogWriteMetadata": "نوشتن فراداده",
-    "editEntryDateDialogExtractFromTitle": "استخراج از عنوان",
+    "editEntryDateDialogExtractFromTitle": "استخراج از نام پرونده",
     "sectionUnknown": "ناشناس",
     "drawerCollectionRaws": "تصاویر خام",
     "drawerAlbumPage": "آلبوم ها",
@@ -582,7 +582,7 @@
     "videoStreamSelectionDialogOff": "خاموش",
     "videoStreamSelectionDialogTrack": "صوت",
     "videoStreamSelectionDialogNoSelection": "هیچ صدا دیگری وجود ندارد.",
-    "menuActionConfigureView": "تماشا",
+    "menuActionConfigureView": "تغییر چیدمان",
     "menuActionSelect": "انتخاب",
     "genericDangerWarningDialogMessage": "اطمینان دارید؟",
     "coverDialogTabCover": "جلد",
@@ -997,5 +997,7 @@
     "sortRandomly": "تصادفی",
     "searchCredentialsSectionTitle": "اعتبار محتوا",
     "settingsThumbnailShowCredentialValidity": "نمایش صحت اعتبار",
-    "settingsVideoThumbnailMethods": "تصویر کوچک ترجیحی"
+    "settingsVideoThumbnailMethods": "تصویر کوچک ترجیحی",
+    "settingsThumbnailShowFormat": "نمایش قالب",
+    "chipActionCopyCenterCoordinates": "رونویسی مختصات مرکز"
 }
