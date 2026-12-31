@@ -997,5 +997,7 @@
     "searchCredentialsSectionTitle": "Auðkenning efnis",
     "settingsThumbnailShowCredentialValidity": "Sýna gildi auðkenningar",
     "settingsThumbnailShowFormat": "Birta snið",
-    "settingsVideoThumbnailMethods": "Ákjósanleg smámynd"
+    "settingsVideoThumbnailMethods": "Ákjósanleg smámynd",
+    "calendarHijriTabular": "Hijri (byggt á töflu)",
+    "aboutCreditsStateFlags": "Ríkisfánar eru frá Wikimedia Commons. Þeir eru í almannaeigu, nema:"
 }
